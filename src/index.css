@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@layer base {
+  :root {
+    --paper-bg: #F7F6F2;
+    --paper-surface: #FFFFFF;
+    --paper-subtle: #F0EFE9;
+    --ink-primary: #16202A;
+    --ink-secondary: #475569;
+    --ink-muted: #64748B;
+    --border-hairline: #E4E1D9;
+    --jade-primary: #0F766E;
+    --jade-light: #ECFDF5;
+    --amber-primary: #D97706;
+    --amber-light: #FFFBEB;
+    --cobalt-primary: #1D4ED8;
+    --cobalt-light: #EFF6FF;
+    --rose-primary: #BE123C;
+    --rose-light: #FFF1F2;
+  }
+
+  html {
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'PingFang HK', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', 'Segoe UI', sans-serif;
+    background-color: var(--paper-bg);
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code, pre, .font-mono-math {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+
+/* Crisp KaTeX typography polish */
+.katex {
+  font-size: 1.06em;
+  color: inherit;
+}
+
+.katex-display {
+  margin: 0.75rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0.25rem;
+}
+
+/* Elevated editorial paper card */
+.paper-card {
+  background-color: var(--paper-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow:
+    0 1px 2px rgba(22, 32, 42, 0.04),
+    0 8px 24px -12px rgba(22, 32, 42, 0.08);
+}
+
+.paper-card-hover {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.paper-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: #CBD5E1;
+  box-shadow:
+    0 4px 10px rgba(22, 32, 42, 0.05),
+    0 16px 32px -16px rgba(22, 32, 42, 0.12);
+}
+
+/* Subtle fade-in for cards and feedback banners */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-slide {
+  animation: fadeSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
