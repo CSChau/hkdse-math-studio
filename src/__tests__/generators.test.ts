@@ -3,32 +3,37 @@ import katex from 'katex';
 import { NON_FOUNDATION_EXCLUSION_KEYWORDS, SYLLABUS_NODES } from '../data/syllabus';
 import { MISTAKE_MAP, MISTAKE_TAXONOMY } from '../data/mistakeTaxonomy';
 import { QuestionSessionEngine } from '../engine/questionEngine';
+import { pickPracticeFormat } from '../engine/adaptiveRouter';
 import { gradeMcSelection, gradeShortInput } from '../engine/grader';
-import { parseMathSegments } from '../components/MathText';
+import { parseMathSegments, splitTopLevelBold } from '../components/MathText';
 import type { Tier } from '../types';
 
 function assertValidKaTeXProse(text: string, context: string): void {
-  const segments = parseMathSegments(text);
-  // Ensure no unclosed raw dollar signs remain in text segments
-  for (const seg of segments) {
-    if (seg.type === 'inline' || seg.type === 'display') {
-      expect(
-        () =>
-          katex.renderToString(seg.content, {
-            displayMode: seg.type === 'display',
-            throwOnError: true,
-            strict: 'warn',
-          }),
-        `KaTeX error in ${context}: "${seg.content}"`
-      ).not.toThrow();
-    } else {
-      // Ensure no raw LaTeX command leaked outside math delimiters
-      expect(seg.content, `Raw LaTeX leaked in ${context}`).not.toMatch(/\\(frac|sqrt|dfrac|times|cdot|neq|pm)/);
+  const blocks = splitTopLevelBold(text);
+  for (const block of blocks) {
+    const segments = parseMathSegments(block.text);
+    for (const seg of segments) {
+      if (seg.type === 'inline' || seg.type === 'display') {
+        expect(
+          () =>
+            katex.renderToString(seg.content, {
+              displayMode: seg.type === 'display',
+              throwOnError: true,
+              strict: 'warn',
+            }),
+          `KaTeX error in ${context}: "${seg.content}"`
+        ).not.toThrow();
+      } else {
+        // Ensure no raw LaTeX command, unclosed $, or unmatched ** leaked into prose
+        expect(seg.content, `Raw LaTeX leaked in ${context}`).not.toMatch(/\\(frac|sqrt|dfrac|times|cdot|neq|pm)/);
+        expect(seg.content, `Suspicious unclosed math $ in ${context}`).not.toMatch(/\$[a-zA-Z]/);
+        expect(seg.content, `Unmatched ** bold delimiter in ${context}`).not.toContain('**');
+      }
     }
   }
 }
 
-describe('Procedural Foundation Generators, Syllabus Guardrails & KaTeX Integrity', () => {
+describe('Procedural Foundation Generators, Paper 2 MC Archetypes & KaTeX Integrity', () => {
   it('defines exactly 6 Foundation nodes and 30 unique bilingual mistake codes (5 per node)', () => {
     expect(SYLLABUS_NODES).toHaveLength(6);
     expect(MISTAKE_TAXONOMY).toHaveLength(30);
@@ -54,6 +59,15 @@ describe('Procedural Foundation Generators, Syllabus Guardrails & KaTeX Integrit
     }
   });
 
+  it('routes Paper 2 practice sessions strictly in MC format by default', () => {
+    const tiers: Tier[] = [1, 2, 3, 4, 5];
+    for (const tier of tiers) {
+      for (let i = 0; i < 6; i++) {
+        expect(pickPracticeFormat(tier, i)).toBe('mc');
+      }
+    }
+  });
+
   it('generates non-repeating, valid Foundation-only, auto-gradable problems across all 6 nodes x Tiers 1–5', () => {
     const engine = new QuestionSessionEngine(500);
     const tiers: Tier[] = [1, 2, 3, 4, 5];
@@ -63,8 +77,7 @@ describe('Procedural Foundation Generators, Syllabus Guardrails & KaTeX Integrit
         const seenInBatch = new Set<string>();
 
         for (let sample = 0; sample < 6; sample++) {
-          const format = sample % 2 === 0 ? 'mc' : 'short_input';
-          const q = engine.nextQuestion(node.id, tier, format);
+          const q = engine.nextQuestion(node.id, tier, 'mc');
 
           // Anti-repetition check within batch
           expect(
@@ -73,8 +86,10 @@ describe('Procedural Foundation Generators, Syllabus Guardrails & KaTeX Integrit
           ).toBe(false);
           seenInBatch.add(q.seedKey);
 
-          // Strict Foundation-only guardrail check
-          const combinedLower = `${q.prompt.en} ${q.prompt.zh} ${q.topicTag.en} ${q.topicTag.zh}`.toLowerCase();
+          // Strict Foundation-only guardrail check (including statements & bilingual MC labels)
+          const statementText = q.statements?.map((s) => `${s.text.en} ${s.text.zh}`).join(' ') ?? '';
+          const optLabelText = q.options?.map((o) => (o.label ? `${o.label.en} ${o.label.zh}` : '')).join(' ') ?? '';
+          const combinedLower = `${q.prompt.en} ${q.prompt.zh} ${q.topicTag.en} ${q.topicTag.zh} ${statementText} ${optLabelText}`.toLowerCase();
           for (const forbidden of NON_FOUNDATION_EXCLUSION_KEYWORDS) {
             expect(
               combinedLower.includes(forbidden.toLowerCase()),
@@ -85,7 +100,7 @@ describe('Procedural Foundation Generators, Syllabus Guardrails & KaTeX Integrit
           // Mistake code integrity check
           expect(MISTAKE_MAP[q.defaultMistakeCode]).toBeDefined();
 
-          // KaTeX validity across EN & ZH prompts, hints, worked steps, and canonicalLatex
+          // KaTeX validity across EN & ZH prompts, hints, worked steps, statements, diagrams, and canonicalLatex
           assertValidKaTeXProse(q.prompt.en, `${q.id}.prompt.en`);
           assertValidKaTeXProse(q.prompt.zh, `${q.id}.prompt.zh`);
           assertValidKaTeXProse(q.conceptualNudge.en, `${q.id}.nudge.en`);
@@ -96,6 +111,20 @@ describe('Procedural Foundation Generators, Syllabus Guardrails & KaTeX Integrit
             assertValidKaTeXProse(step.en, `${q.id}.step${idx}.en`);
             assertValidKaTeXProse(step.zh, `${q.id}.step${idx}.zh`);
           });
+          if (q.statements) {
+            expect(q.statements.length).toBeGreaterThanOrEqual(2);
+            q.statements.forEach((st) => {
+              assertValidKaTeXProse(st.text.en, `${q.id}.stmt.${st.roman}.en`);
+              assertValidKaTeXProse(st.text.zh, `${q.id}.stmt.${st.roman}.zh`);
+            });
+          }
+          if (q.diagram) {
+            expect(q.diagram.kind).toBe('quadratic_parabola');
+            expect(Number.isFinite(q.diagram.a) && q.diagram.a !== 0).toBe(true);
+            expect(() =>
+              katex.renderToString(q.diagram!.equationLatex, { throwOnError: true })
+            ).not.toThrow();
+          }
           expect(() =>
             katex.renderToString(q.canonicalLatex, { throwOnError: true })
           ).not.toThrow();
@@ -112,13 +141,17 @@ describe('Procedural Foundation Generators, Syllabus Guardrails & KaTeX Integrit
             expect(() =>
               katex.renderToString(opt.latex, { throwOnError: true })
             ).not.toThrow();
+            if (opt.label) {
+              assertValidKaTeXProse(opt.label.en, `${q.id}.opt.${opt.id}.en`);
+              assertValidKaTeXProse(opt.label.zh, `${q.id}.opt.${opt.id}.zh`);
+            }
             if (!opt.isCorrect) {
               expect(opt.mistakeCode).toBeDefined();
               expect(MISTAKE_MAP[opt.mistakeCode!]).toBeDefined();
             }
           }
 
-          // Self-consistency check: canonicalAnswer MUST grade as 'correct' in our two-layer grader!
+          // Self-consistency checks
           const shortCheck = gradeShortInput(q, q.canonicalAnswer);
           expect(
             shortCheck.status,
@@ -129,6 +162,67 @@ describe('Procedural Foundation Generators, Syllabus Guardrails & KaTeX Integrit
           expect(mcCheck.status).toBe('correct');
         }
       }
+    }
+  });
+
+  it('exercises every new HKDSE Paper 2 archetype (Percentages + SVG Parabolas + I/II/III statements) cleanly', () => {
+    const engine = new QuestionSessionEngine(800);
+    const seenTemplates = new Set<string>();
+    const expectedNewTemplates = [
+      'fac-t2-weighted-group',
+      'fac-t3-cost-vs-selling-base',
+      'fac-t4-multi-period-compound',
+      'fac-t4-successive-pct',
+      'fac-t5-equal-selling-trap',
+      'fac-t5-three-person-chain',
+      'fun-t2-symmetric-cancel',
+      'fun-t3-svg-ab-signs',
+      'fun-t3-svg-ac-signs',
+      'fun-t4-composite-quad',
+      'fun-t4-svg-hline-symmetry',
+      'fun-t5-parabola-triangle-area',
+      'fun-t5-roman-statements',
+    ];
+
+    for (const nodeId of ['factorization_percent', 'functions_graphs'] as const) {
+      for (const tier of [2, 3, 4, 5] as Tier[]) {
+        for (let i = 0; i < 40; i++) {
+          const q = engine.nextQuestion(nodeId, tier, 'mc');
+          seenTemplates.add(q.templateId);
+
+          assertValidKaTeXProse(q.prompt.en, `${q.id}.prompt.en`);
+          assertValidKaTeXProse(q.prompt.zh, `${q.id}.prompt.zh`);
+          assertValidKaTeXProse(q.conceptualNudge.en, `${q.id}.nudge.en`);
+          assertValidKaTeXProse(q.conceptualNudge.zh, `${q.id}.nudge.zh`);
+          assertValidKaTeXProse(q.checkpointPrompt.en, `${q.id}.checkpoint.en`);
+          assertValidKaTeXProse(q.checkpointPrompt.zh, `${q.id}.checkpoint.zh`);
+          for (const st of q.statements ?? []) {
+            assertValidKaTeXProse(st.text.en, `${q.id}.stmt.${st.roman}.en`);
+            assertValidKaTeXProse(st.text.zh, `${q.id}.stmt.${st.roman}.zh`);
+          }
+          if (q.diagram) {
+            expect(() =>
+              katex.renderToString(q.diagram!.equationLatex, { throwOnError: true })
+            ).not.toThrow();
+          }
+          expect(q.options).toHaveLength(4);
+          for (const opt of q.options!) {
+            expect(() =>
+              katex.renderToString(opt.latex, { throwOnError: true })
+            ).not.toThrow();
+            if (opt.label) {
+              assertValidKaTeXProse(opt.label.en, `${q.id}.opt.${opt.id}.en`);
+              assertValidKaTeXProse(opt.label.zh, `${q.id}.opt.${opt.id}.zh`);
+            }
+          }
+          const correctOpt = q.options!.find((o) => o.isCorrect)!;
+          expect(gradeMcSelection(q, correctOpt.id).status).toBe('correct');
+        }
+      }
+    }
+
+    for (const tpl of expectedNewTemplates) {
+      expect(seenTemplates.has(tpl), `Expected template "${tpl}" was never generated`).toBe(true);
     }
   });
 });

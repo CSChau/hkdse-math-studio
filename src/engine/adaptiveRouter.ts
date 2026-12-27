@@ -42,18 +42,12 @@ export function getMasteryGateStatus(progress: NodeProgress): MasteryGateStatus 
 }
 
 /**
- * Alternates between MC (smart mistake-mapped distractors) and Short Math Input
- * (two-layer auto-grader) based on tier and session index so students experience both.
+ * Returns Paper 2 Multiple-Choice format across all tiers and sessions.
  */
 export function pickPracticeFormat(
-  tier: Tier,
-  questionNumberInSession: number,
+  _tier: Tier,
+  _questionNumberInSession: number,
   forcedFormat?: QuestionFormat
 ): QuestionFormat {
-  if (forcedFormat) return forcedFormat;
-  // Higher tiers emphasize Short Math Input slightly more while keeping MC distractor checks
-  if (tier >= 3) {
-    return questionNumberInSession % 2 === 0 ? 'short_input' : 'mc';
-  }
-  return questionNumberInSession % 2 === 0 ? 'mc' : 'short_input';
+  return forcedFormat ?? 'mc';
 }

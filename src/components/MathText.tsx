@@ -121,16 +121,9 @@ interface MathTextProps {
   className?: string;
 }
 
-function renderInlineProse(text: string): React.ReactNode {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+function renderCodeSpans(text: string): React.ReactNode {
+  const parts = text.split(/(`[^`]+`)/g);
   return parts.map((part, idx) => {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      return (
-        <strong key={idx} className="font-bold text-[#16202A]">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       return (
         <code
@@ -146,26 +139,128 @@ function renderInlineProse(text: string): React.ReactNode {
 }
 
 /**
- * Renders bilingual prose interleaved with inline ($...$) and display ($$...$$) KaTeX formulas.
+ * Splits top-level **bold** spans cleanly even when they wrap inline KaTeX ($...$),
+ * e.g. "**$y$-intercept**" or "**$\\triangle ABV$ 的面積**".
+ */
+export function splitTopLevelBold(input: string): Array<{ bold: boolean; text: string }> {
+  const chunks: Array<{ bold: boolean; text: string }> = [];
+  let i = 0;
+  let buf = '';
+  let inMath = false;
+
+  const flush = (bold: boolean) => {
+    if (buf.length > 0) {
+      chunks.push({ bold, text: buf });
+      buf = '';
+    }
+  };
+
+  while (i < input.length) {
+    // Escaped literal dollar sign
+    if (input[i] === '\\' && input[i + 1] === '$') {
+      buf += '\\$';
+      i += 2;
+      continue;
+    }
+
+    // Track inline/display $...$ boundaries so we never split inside math
+    if (input[i] === '$') {
+      if (input[i + 1] === '$') {
+        inMath = !inMath;
+        buf += '$$';
+        i += 2;
+        continue;
+      }
+      inMath = !inMath;
+      buf += '$';
+      i += 1;
+      continue;
+    }
+
+    // Detect opening ** outside math, and look ahead for a matching closing ** outside math
+    if (!inMath && input[i] === '*' && input[i + 1] === '*') {
+      let j = i + 2;
+      let innerMath = false;
+      let closeIdx = -1;
+      while (j < input.length) {
+        if (input[j] === '\\' && input[j + 1] === '$') {
+          j += 2;
+          continue;
+        }
+        if (input[j] === '$') {
+          if (input[j + 1] === '$') {
+            innerMath = !innerMath;
+            j += 2;
+            continue;
+          }
+          innerMath = !innerMath;
+          j += 1;
+          continue;
+        }
+        if (!innerMath && input[j] === '*' && input[j + 1] === '*') {
+          closeIdx = j;
+          break;
+        }
+        j += 1;
+      }
+
+      if (closeIdx > i + 2) {
+        flush(false);
+        chunks.push({ bold: true, text: input.slice(i + 2, closeIdx) });
+        i = closeIdx + 2;
+        continue;
+      }
+    }
+
+    buf += input[i];
+    i += 1;
+  }
+
+  flush(false);
+  return chunks;
+}
+
+function renderSegments(segments: Segment[]): React.ReactNode {
+  return segments.map((seg, idx) => {
+    if (seg.type === 'text') {
+      return <React.Fragment key={idx}>{renderCodeSpans(seg.content)}</React.Fragment>;
+    }
+    if (seg.type === 'display') {
+      return (
+        <span key={idx} className="block my-2">
+          <MathExpression latex={seg.content} displayMode />
+        </span>
+      );
+    }
+    return <MathExpression key={idx} latex={seg.content} displayMode={false} />;
+  });
+}
+
+/**
+ * Renders bilingual prose interleaved with inline ($...$) and display ($$...$$) KaTeX formulas,
+ * including **bold** spans wrapping KaTeX expressions.
  */
 export const MathText: React.FC<MathTextProps> = ({ text, className = '' }) => {
-  const segments = useMemo(() => parseMathSegments(text), [text]);
+  const blocks = useMemo(
+    () =>
+      splitTopLevelBold(text).map((chunk) => ({
+        bold: chunk.bold,
+        segments: parseMathSegments(chunk.text),
+      })),
+    [text]
+  );
 
   return (
     <span className={className}>
-      {segments.map((seg, idx) => {
-        if (seg.type === 'text') {
-          return <React.Fragment key={idx}>{renderInlineProse(seg.content)}</React.Fragment>;
-        }
-        if (seg.type === 'display') {
-          return (
-            <span key={idx} className="block my-2">
-              <MathExpression latex={seg.content} displayMode />
-            </span>
-          );
-        }
-        return <MathExpression key={idx} latex={seg.content} displayMode={false} />;
-      })}
+      {blocks.map((block, idx) =>
+        block.bold ? (
+          <strong key={idx} className="font-bold text-[#16202A]">
+            {renderSegments(block.segments)}
+          </strong>
+        ) : (
+          <React.Fragment key={idx}>{renderSegments(block.segments)}</React.Fragment>
+        )
+      )}
     </span>
   );
 };

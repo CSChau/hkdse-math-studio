@@ -116,6 +116,17 @@ function synthesizeFallbackDistractor(
     return `${next}\\%`;
   }
 
+  // Currency e.g. "\$4,122" or "-\$40"
+  const currMatch = trimmed.match(/^(-?)\\\$([\d,]+)$/);
+  if (currMatch) {
+    const sign = currMatch[1];
+    const base = Number(currMatch[2].replace(/,/g, ''));
+    const step = base >= 1000 ? 150 : base >= 200 ? 40 : 15;
+    const deltas = [step, -step, step * 2, -step * 2, step * 3];
+    const next = Math.max(10, base + deltas[attemptOffset % deltas.length]);
+    return `${sign}\\$${next.toLocaleString('en-US')}`;
+  }
+
   // Plain integer e.g. "-12" or "42"
   const intMatch = trimmed.match(/^-?\d+$/);
   if (intMatch) {
@@ -162,24 +173,36 @@ function synthesizeFallbackDistractor(
 }
 
 /**
- * Builds deduplicated 4-option MC array, ensuring all distractors have unique LaTeX strings
+ * Builds deduplicated 4-option MC array, ensuring all distractors have unique LaTeX/label strings
  * and exactly one option is correct.
  */
 export function buildMcOptions(
   correctLatex: string,
-  distractors: Array<{ latex: string; mistakeCode: MistakeCode }>,
-  rng: Rng = Math.random
+  distractors: Array<{ latex: string; label?: { en: string; zh: string }; mistakeCode: MistakeCode }>,
+  rng: Rng = Math.random,
+  correctLabel?: { en: string; zh: string }
 ): McOption[] {
-  const seen = new Set<string>([correctLatex.replace(/\s+/g, '')]);
-  const selected: Array<{ latex: string; isCorrect: boolean; mistakeCode?: MistakeCode }> = [
-    { latex: correctLatex, isCorrect: true },
-  ];
+  const keyOf = (latex: string, label?: { en: string; zh: string }) =>
+    (label ? label.en : latex).replace(/\s+/g, '');
+
+  const seen = new Set<string>([keyOf(correctLatex, correctLabel)]);
+  const selected: Array<{
+    latex: string;
+    label?: { en: string; zh: string };
+    isCorrect: boolean;
+    mistakeCode?: MistakeCode;
+  }> = [{ latex: correctLatex, label: correctLabel, isCorrect: true }];
 
   for (const d of distractors) {
-    const norm = d.latex.replace(/\s+/g, '');
+    const norm = keyOf(d.latex, d.label);
     if (!seen.has(norm)) {
       seen.add(norm);
-      selected.push({ latex: d.latex, isCorrect: false, mistakeCode: d.mistakeCode });
+      selected.push({
+        latex: d.latex,
+        label: d.label,
+        isCorrect: false,
+        mistakeCode: d.mistakeCode,
+      });
     }
     if (selected.length === 4) break;
   }
@@ -200,6 +223,7 @@ export function buildMcOptions(
   return shuffled.map((item, idx) => ({
     id: labels[idx] ?? `O${idx}`,
     latex: item.latex,
+    label: item.label,
     isCorrect: item.isCorrect,
     mistakeCode: item.mistakeCode,
   }));

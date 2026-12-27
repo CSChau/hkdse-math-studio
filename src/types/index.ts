@@ -78,8 +78,31 @@ export interface SyllabusNode {
 export interface McOption {
   id: string;
   latex: string;
+  label?: BilingualText;
   isCorrect: boolean;
   mistakeCode?: MistakeCode;
+}
+
+export interface StatementItem {
+  roman: 'I' | 'II' | 'III';
+  text: BilingualText;
+}
+
+export interface GraphDiagramSpec {
+  kind: 'quadratic_parabola';
+  /** Quadratic curve in vertex form y = a(x - h)^2 + k */
+  a: number;
+  h: number;
+  k: number;
+  equationLatex: string;
+  hideNumericTicks?: boolean;
+  showVertex?: boolean;
+  vertexLabel?: string;
+  xIntercepts?: [number, number];
+  yIntercept?: number;
+  horizontalLineY?: number;
+  horizontalLinePoints?: Array<{ x: number; y: number; label: string }>;
+  shadeTriangle?: boolean;
 }
 
 export interface ShortInputWrongPattern {
@@ -97,6 +120,8 @@ export interface QuestionSpec {
   format: QuestionFormat;
   topicTag: BilingualText;
   prompt: BilingualText;
+  statements?: StatementItem[];
+  diagram?: GraphDiagramSpec;
   inputPlaceholder?: BilingualText;
   inputHint?: BilingualText;
   options?: McOption[];

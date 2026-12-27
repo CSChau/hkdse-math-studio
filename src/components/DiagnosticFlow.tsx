@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,8 +17,7 @@ import {
   stepDiagnosticTier,
 } from '../engine/diagnostic';
 import { sharedQuestionEngine } from '../engine/questionEngine';
-import { gradeMcSelection, gradeShortInput } from '../engine/grader';
-import { rawInputToLatexPreview } from '../engine/mathUtils';
+import { gradeMcSelection } from '../engine/grader';
 import type {
   ClampedDiagnosticTier,
   DiagnosticRecord,
@@ -30,6 +29,7 @@ import type {
   Tier,
 } from '../types';
 import { MathExpression, MathText } from './MathText';
+import { ParabolaDiagram } from './ParabolaDiagram';
 
 interface DiagnosticFlowProps {
   nodeId: SkillNodeId;
@@ -52,7 +52,6 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [question, setQuestion] = useState<QuestionSpec | null>(null);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
-  const [inputValue, setInputValue] = useState('');
   const [gradeResult, setGradeResult] = useState<GradeResult | null>(null);
   const [records, setRecords] = useState<DiagnosticRecord[]>([]);
   const [loggedMistakes, setLoggedMistakes] = useState<
@@ -74,30 +73,17 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
     setRecords([]);
     setLoggedMistakes([]);
     setSelectedOption(null);
-    setInputValue('');
     setGradeResult(null);
-    // Use MC for Q1 & Q3 and Short Math Input for Q2 so diagnostics sample both skills swiftly
     const firstQ = sharedQuestionEngine.nextQuestion(nodeId, startTier, 'mc');
     setQuestion(firstQ);
     setStage('questioning');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!question || gradeResult) return;
+  const submitSelection = () => {
+    if (!question || gradeResult || !selectedOption) return;
 
-    const res =
-      question.format === 'mc'
-        ? gradeMcSelection(question, selectedOption ?? '')
-        : gradeShortInput(question, inputValue);
-
+    const res = gradeMcSelection(question, selectedOption);
     if (res.status === 'invalid_syntax') {
-      setGradeResult(res);
-      return;
-    }
-
-    // In diagnostic, wrong_form still notifies student cleanly once before final scoring
-    if (res.status === 'wrong_form') {
       setGradeResult(res);
       return;
     }
@@ -118,10 +104,12 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
     ]);
 
     if (!isCorrect && res.detectedMistakeCode) {
-      const studentAnsText =
-        question.format === 'mc'
-          ? question.options?.find((o) => o.id === selectedOption)?.latex ?? ''
-          : inputValue.trim();
+      const pickedOpt = question.options?.find((o) => o.id === selectedOption);
+      const studentAnsText = pickedOpt
+        ? pickedOpt.label
+          ? pickedOpt.label[language]
+          : pickedOpt.latex
+        : '';
       setLoggedMistakes((prev) => [
         ...prev,
         {
@@ -134,6 +122,11 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
         },
       ]);
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitSelection();
   };
 
   const handleAdvance = () => {
@@ -150,15 +143,52 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
     }
 
     const nextTier = latest.nextTier as ClampedDiagnosticTier;
-    const nextFormat = nextIdx === 1 ? 'short_input' : 'mc';
-    const nextQ = sharedQuestionEngine.nextQuestion(nodeId, nextTier, nextFormat);
+    const nextQ = sharedQuestionEngine.nextQuestion(nodeId, nextTier, 'mc');
     setCurrentTier(nextTier);
     setQuestionIndex(nextIdx);
     setQuestion(nextQ);
     setSelectedOption(null);
-    setInputValue('');
     setGradeResult(null);
   };
+
+  const isScored =
+    gradeResult !== null &&
+    (gradeResult.status === 'correct' || gradeResult.status === 'incorrect');
+
+  // Keyboard shortcuts for snappy Paper 2 MC flow (A-D select, Enter submit/next)
+  useEffect(() => {
+    if (stage !== 'questioning' || !question) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement ||
+        document.querySelector('[role="dialog"]') !== null
+      ) {
+        return;
+      }
+      const key = e.key.toUpperCase();
+      if (!isScored && ['A', 'B', 'C', 'D'].includes(key)) {
+        if (question.options?.some((o) => o.id === key)) {
+          setSelectedOption(key);
+        }
+      } else if (e.key === 'Enter') {
+        if (!isScored && selectedOption) {
+          e.preventDefault();
+          submitSelection();
+        } else if (isScored) {
+          e.preventDefault();
+          handleAdvance();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, question, isScored, selectedOption, records]);
 
   const ratings: Array<{ value: SelfRating; title: string; desc: string; startTier: number }> = [
     { value: 1, title: dict.rating1Title, desc: dict.rating1Desc, startTier: 1 },
@@ -166,10 +196,7 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
     { value: 3, title: dict.rating3Title, desc: dict.rating3Desc, startTier: 3 },
   ];
 
-  const livePreview = question?.format === 'short_input' ? rawInputToLatexPreview(inputValue) : '';
-  const isScored =
-    gradeResult !== null &&
-    (gradeResult.status === 'correct' || gradeResult.status === 'incorrect');
+  const correctOption = question?.options?.find((o) => o.isCorrect);
 
   return (
     <div className="mx-auto max-w-2xl px-4 pb-24 pt-6 sm:px-6 sm:pb-14 sm:pt-8">
@@ -249,7 +276,7 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
         </div>
       )}
 
-      {/* Stage 2: 3-Question Clamped Diagnostic Sequence */}
+      {/* Stage 2: 3-Question Clamped Paper 2 MC Diagnostic Sequence */}
       {stage === 'questioning' && question && (
         <form onSubmit={handleSubmit} className="paper-card animate-fade-slide rounded-2xl p-6">
           {/* Progress Header */}
@@ -260,6 +287,9 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
               </span>
               <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-mono-math text-[11px] font-bold text-[#1D4ED8]">
                 {dict.tierLabel} {currentTier}
+              </span>
+              <span className="rounded-full bg-[#F0EFE9] px-2 py-0.5 text-[10px] font-bold text-[#475569]">
+                {dict.questionFormatMC}
               </span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -293,8 +323,27 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
             </div>
           </div>
 
-          {/* MC Options */}
-          {question.format === 'mc' && question.options && (
+          {/* Optional Dynamic SVG Graph Diagram */}
+          {question.diagram && <ParabolaDiagram diagram={question.diagram} />}
+
+          {/* Optional HKDSE Paper 2 Roman-Numeral Statements (I, II, III) */}
+          {question.statements && question.statements.length > 0 && (
+            <div className="mt-4 space-y-2 rounded-xl border border-[#E4E1D9] bg-[#FBFBF9] p-3.5">
+              {question.statements.map((st) => (
+                <div key={st.roman} className="flex items-start gap-2.5 text-sm text-[#16202A]">
+                  <span className="w-6 shrink-0 font-serif font-bold text-[#0F766E]">
+                    {st.roman}.
+                  </span>
+                  <span className="leading-relaxed">
+                    <MathText text={st.text[language]} />
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Paper 2 A–D MC Options */}
+          {question.options && (
             <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
               {question.options.map((opt) => {
                 const isSelected = selectedOption === opt.id;
@@ -317,46 +366,25 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
                       isScored ? 'cursor-default' : 'cursor-pointer'
                     }`}
                   >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#F0EFE9] font-mono-math text-xs font-bold text-[#16202A]">
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono-math text-xs font-bold ${
+                        isSelected
+                          ? 'bg-[#16202A] text-white'
+                          : 'bg-[#F0EFE9] text-[#16202A]'
+                      }`}
+                    >
                       {opt.id}
                     </span>
-                    <MathExpression latex={opt.latex} className="text-sm text-[#16202A]" />
+                    <span className="text-sm text-[#16202A]">
+                      {opt.label ? (
+                        <MathText text={opt.label[language]} />
+                      ) : (
+                        <MathExpression latex={opt.latex} />
+                      )}
+                    </span>
                   </button>
                 );
               })}
-            </div>
-          )}
-
-          {/* Short Math Input */}
-          {question.format === 'short_input' && (
-            <div className="mt-5">
-              <label
-                htmlFor="diag-math-input"
-                className="block text-xs font-bold text-[#475569]"
-              >
-                {dict.inputLabel}
-              </label>
-              <input
-                id="diag-math-input"
-                type="text"
-                value={inputValue}
-                disabled={isScored}
-                onChange={(e) => {
-                  setInputValue(e.target.value);
-                  if (gradeResult?.status === 'wrong_form' || gradeResult?.status === 'invalid_syntax') {
-                    setGradeResult(null);
-                  }
-                }}
-                placeholder={question.inputPlaceholder?.[language] ?? ''}
-                autoComplete="off"
-                className="mt-1.5 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 font-mono-math text-sm text-[#16202A] focus:border-[#0F766E] focus:outline-none disabled:bg-[#F7F6F2]"
-              />
-              {livePreview && (
-                <div className="mt-2 rounded-xl bg-[#F7F6F2] px-3.5 py-2 text-xs text-[#475569]">
-                  <span className="mr-2 font-semibold">{dict.livePreviewLabel}:</span>
-                  <MathExpression latex={livePreview} className="text-sm text-[#16202A]" />
-                </div>
-              )}
             </div>
           )}
 
@@ -366,9 +394,7 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
               className={`animate-fade-slide mt-4 rounded-xl border p-3.5 text-xs ${
                 gradeResult.status === 'correct'
                   ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]'
-                  : gradeResult.status === 'wrong_form'
-                    ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]'
-                    : 'border-[#FECDD3] bg-[#FFF1F2] text-[#9F1239]'
+                  : 'border-[#FECDD3] bg-[#FFF1F2] text-[#9F1239]'
               }`}
             >
               <div className="flex items-start gap-2">
@@ -381,15 +407,14 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
                   <p className="font-bold">
                     <MathText text={gradeResult.feedback[language]} />
                   </p>
-                  {gradeResult.formDetail && (
-                    <p>
-                      <MathText text={gradeResult.formDetail[language]} />
-                    </p>
-                  )}
                   {gradeResult.status === 'incorrect' && (
                     <p className="pt-0.5">
                       {language === 'en' ? 'Expected answer: ' : '正確答案：'}
-                      <MathExpression latex={question.canonicalLatex} />
+                      {correctOption?.label ? (
+                        <MathText text={correctOption.label[language]} />
+                      ) : (
+                        <MathExpression latex={question.canonicalLatex} />
+                      )}
                     </p>
                   )}
                 </div>
@@ -403,16 +428,10 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
               <button
                 id="diag-submit-btn"
                 type="submit"
-                disabled={
-                  question.format === 'mc' ? !selectedOption : inputValue.trim().length === 0
-                }
+                disabled={!selectedOption}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#16202A] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0F766E] disabled:opacity-40 transition-colors cursor-pointer"
               >
-                <span>
-                  {gradeResult?.status === 'wrong_form'
-                    ? dict.tryAgainForm
-                    : dict.submitAnswer}
-                </span>
+                <span>{dict.submitAnswer}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             ) : (

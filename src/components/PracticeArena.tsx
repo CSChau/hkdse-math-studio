@@ -1,12 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowDownRight,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Award,
   CheckCircle2,
+  Flame,
   Sparkles,
   Stethoscope,
   XCircle,
@@ -20,30 +20,27 @@ import {
 } from '../store/useLearningStore';
 import {
   getMasteryGateStatus,
-  pickPracticeFormat,
   PROMOTION_STREAK_REQUIRED,
 } from '../engine/adaptiveRouter';
 import { sharedQuestionEngine } from '../engine/questionEngine';
-import { gradeMcSelection, gradeShortInput } from '../engine/grader';
-import { rawInputToLatexPreview } from '../engine/mathUtils';
+import { gradeMcSelection } from '../engine/grader';
 import type {
   GradeResult,
-  QuestionFormat,
   QuestionSpec,
   SkillNodeId,
 } from '../types';
 import { MathExpression, MathText } from './MathText';
+import { ParabolaDiagram } from './ParabolaDiagram';
 import { SocraticHintPanel } from './SocraticHintPanel';
 
 interface PracticeArenaProps {
   nodeId: SkillNodeId;
 }
 
-const MATH_KEYPAD_TOKENS = ['x', 'y', 'a', 'b', 'm', 'n', '^', '/', '(', ')', 'sqrt(', '-', ','];
-
 export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
   const language = useLearningStore((s) => s.language);
   const progress = useLearningStore((s) => s.nodes[nodeId]);
+  const globalStreak = useLearningStore((s) => s.globalStreak);
   const remediationCode = useLearningStore((s) => s.remediationMistakeCode);
   const navigateToSkillTree = useLearningStore((s) => s.navigateToSkillTree);
   const navigateToMistakeClinic = useLearningStore((s) => s.navigateToMistakeClinic);
@@ -54,39 +51,21 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
   const tierDescriptor = node.tiers[progress.currentTier - 1];
   const masteryStatus = getMasteryGateStatus(progress);
 
-  const [formatPref, setFormatPref] = useState<'auto' | QuestionFormat>('auto');
-  const [sessionIndex, setSessionIndex] = useState(0);
   const [question, setQuestion] = useState<QuestionSpec>(() =>
-    sharedQuestionEngine.nextQuestion(
-      nodeId,
-      progress.currentTier,
-      pickPracticeFormat(progress.currentTier, 0)
-    )
+    sharedQuestionEngine.nextQuestion(nodeId, progress.currentTier, 'mc')
   );
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
-  const [inputValue, setInputValue] = useState('');
   const [gradeResult, setGradeResult] = useState<GradeResult | null>(null);
   const [attemptRecorded, setAttemptRecorded] = useState(false);
   const [usedFullReveal, setUsedFullReveal] = useState(false);
   const [autoHintLevel, setAutoHintLevel] = useState<0 | 1 | 2 | 3>(0);
   const [transition, setTransition] = useState<PracticeOutcomeTransition | null>(null);
 
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const loadNextQuestion = (overrideFormat?: 'auto' | QuestionFormat) => {
+  const loadNextQuestion = () => {
     const latestTier = useLearningStore.getState().nodes[nodeId].currentTier;
-    const nextIdx = sessionIndex + 1;
-    const pref = overrideFormat ?? formatPref;
-    const fmt = pickPracticeFormat(
-      latestTier,
-      nextIdx,
-      pref === 'auto' ? undefined : pref
-    );
-    const nextQ = sharedQuestionEngine.nextQuestion(nodeId, latestTier, fmt);
-    setSessionIndex(nextIdx);
+    const nextQ = sharedQuestionEngine.nextQuestion(nodeId, latestTier, 'mc');
     setQuestion(nextQ);
     setSelectedOption(null);
-    setInputValue('');
     setGradeResult(null);
     setAttemptRecorded(false);
     setUsedFullReveal(false);
@@ -97,15 +76,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
   // Reload question cleanly if switching nodeId
   useEffect(() => {
     const latestTier = useLearningStore.getState().nodes[nodeId].currentTier;
-    const q = sharedQuestionEngine.nextQuestion(
-      nodeId,
-      latestTier,
-      pickPracticeFormat(latestTier, 0)
-    );
-    setSessionIndex(0);
+    const q = sharedQuestionEngine.nextQuestion(nodeId, latestTier, 'mc');
     setQuestion(q);
     setSelectedOption(null);
-    setInputValue('');
     setGradeResult(null);
     setAttemptRecorded(false);
     setUsedFullReveal(false);
@@ -113,40 +86,21 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
     setTransition(null);
   }, [nodeId]);
 
-  const handleFormatSwitch = (nextPref: 'auto' | QuestionFormat) => {
-    setFormatPref(nextPref);
-    loadNextQuestion(nextPref);
-  };
-
-  const insertToken = (token: string) => {
-    if (gradeResult?.status === 'correct') return;
-    setInputValue((prev) => prev + token);
-    if (gradeResult?.status === 'wrong_form' || gradeResult?.status === 'invalid_syntax') {
-      setGradeResult(null);
-    }
-    inputRef.current?.focus();
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const res =
-      question.format === 'mc'
-        ? gradeMcSelection(question, selectedOption ?? '')
-        : gradeShortInput(question, inputValue);
-
+  const submitSelection = () => {
+    if (!selectedOption) return;
+    const res = gradeMcSelection(question, selectedOption);
     setGradeResult(res);
 
-    // Syntax error: prompt clean syntax fix without recording a miss
     if (res.status === 'invalid_syntax') {
       return;
     }
 
-    // Layer 2 Wrong Form: algebraically equivalent! Give targeted Amber form feedback & let student polish without penalizing streak yet
-    if (res.status === 'wrong_form') {
-      setAutoHintLevel(1);
-      return;
-    }
+    const pickedOpt = question.options?.find((o) => o.id === selectedOption);
+    const studentAnsText = pickedOpt
+      ? pickedOpt.label
+        ? pickedOpt.label[language]
+        : pickedOpt.latex
+      : '';
 
     // Correct answer!
     if (res.status === 'correct') {
@@ -159,10 +113,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
           mistakeCode: null,
           questionPromptEn: question.prompt.en,
           questionPromptZh: question.prompt.zh,
-          studentAnswer:
-            question.format === 'mc'
-              ? question.options?.find((o) => o.id === selectedOption)?.latex ?? ''
-              : inputValue.trim(),
+          studentAnswer: studentAnsText,
           canonicalLatex: question.canonicalLatex,
         });
         setAttemptRecorded(true);
@@ -174,11 +125,6 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
     // Incorrect answer: NEVER dump full answer on first miss — open Level 1 Socratic nudge & log detected mistake code
     setAutoHintLevel(1);
     if (!attemptRecorded) {
-      const studentAnsText =
-        question.format === 'mc'
-          ? question.options?.find((o) => o.id === selectedOption)?.latex ?? ''
-          : inputValue.trim();
-
       const tr = recordPracticeAttempt({
         nodeId,
         tier: question.tier,
@@ -195,15 +141,61 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
     }
   };
 
-  const livePreview = question.format === 'short_input' ? rawInputToLatexPreview(inputValue) : '';
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitSelection();
+  };
+
   const detectedDef = gradeResult?.detectedMistakeCode
     ? MISTAKE_MAP[gradeResult.detectedMistakeCode]
     : null;
   const isCompletedCorrect = gradeResult?.status === 'correct';
 
+  // Keyboard shortcuts for snappy Paper 2 MC gameplay (A-D choose option, Enter submit/next)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement ||
+        document.querySelector('[role="dialog"]') !== null
+      ) {
+        return;
+      }
+      const key = e.key.toUpperCase();
+      if (!isCompletedCorrect && ['A', 'B', 'C', 'D'].includes(key)) {
+        if (question.options?.some((o) => o.id === key)) {
+          setSelectedOption(key);
+          if (gradeResult?.status === 'incorrect') setGradeResult(null);
+        }
+      } else if (e.key === 'Enter') {
+        if (isCompletedCorrect) {
+          e.preventDefault();
+          loadNextQuestion();
+        } else if (selectedOption) {
+          e.preventDefault();
+          submitSelection();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [question, isCompletedCorrect, selectedOption, gradeResult, attemptRecorded, usedFullReveal]);
+
+  const pickedOption = question.options?.find((o) => o.id === selectedOption);
+  const studentAnsForTutor = pickedOption
+    ? pickedOption.label
+      ? pickedOption.label[language]
+      : pickedOption.latex
+    : '';
+
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 sm:px-6 sm:pb-14 sm:pt-8">
-      {/* Top Navigation & Format Controls */}
+      {/* Top Navigation & Paper 2 Game Badges */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <button
           id="practice-back-btn"
@@ -215,29 +207,23 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
           <span>{remediationCode ? dict.exitRemediation : dict.backToTree}</span>
         </button>
 
-        {/* Format Preference Toggle (Auto / MC / Input) */}
-        <div className="inline-flex items-center rounded-xl border border-[#E4E1D9] bg-white p-0.5 text-[11px] font-semibold">
-          {(['auto', 'mc', 'short_input'] as const).map((mode) => (
-            <button
-              key={mode}
-              id={`format-mode-${mode}`}
-              type="button"
-              onClick={() => handleFormatSwitch(mode)}
-              className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
-                formatPref === mode
-                  ? 'bg-[#16202A] text-white'
-                  : 'text-[#64748B] hover:text-[#16202A]'
-              }`}
+        <div className="flex items-center gap-2">
+          {globalStreak >= 2 && (
+            <span
+              id="combo-streak-pill"
+              className="inline-flex items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1 font-mono-math text-[11px] font-bold text-[#B45309]"
             >
-              {mode === 'auto'
-                ? language === 'en'
-                  ? 'Adaptive Mix'
-                  : '自動混合'
-                : mode === 'mc'
-                  ? dict.questionFormatMC
-                  : dict.questionFormatInput}
-            </button>
-          ))}
+              <Flame className="h-3.5 w-3.5 text-[#D97706]" />
+              <span>
+                {language === 'en'
+                  ? `${globalStreak}× Combo`
+                  : `${globalStreak} 連勝`}
+              </span>
+            </span>
+          )}
+          <span className="inline-flex items-center rounded-full border border-[#E4E1D9] bg-white px-2.5 py-1 text-[11px] font-bold text-[#16202A]">
+            {dict.questionFormatMC}
+          </span>
         </div>
       </div>
 
@@ -316,7 +302,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
         </div>
       </div>
 
-      {/* Main Question & Answer Card */}
+      {/* Main Question & Paper 2 MC Answer Card */}
       <form
         onSubmit={handleSubmit}
         className="paper-card animate-fade-slide rounded-2xl p-5 sm:p-6"
@@ -326,8 +312,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
             {question.topicTag[language]}
           </span>
           <span className="font-mono-math text-[11px] font-semibold text-[#64748B]">
-            {question.format === 'mc' ? dict.questionFormatMC : dict.questionFormatInput} · T
-            {question.tier}
+            {dict.questionFormatMC} · T{question.tier}
           </span>
         </div>
 
@@ -339,8 +324,30 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
           <MathText text={question.prompt[language]} />
         </div>
 
-        {/* MC Format */}
-        {question.format === 'mc' && question.options && (
+        {/* Optional Dynamic SVG Graph Diagram */}
+        {question.diagram && <ParabolaDiagram diagram={question.diagram} />}
+
+        {/* Optional HKDSE Paper 2 Roman-Numeral Statements (I, II, III) */}
+        {question.statements && question.statements.length > 0 && (
+          <div
+            id="practice-roman-statements"
+            className="mt-4 space-y-2 rounded-xl border border-[#E4E1D9] bg-[#FBFBF9] p-4"
+          >
+            {question.statements.map((st) => (
+              <div key={st.roman} className="flex items-start gap-2.5 text-sm sm:text-base text-[#16202A]">
+                <span className="w-6 shrink-0 font-serif font-bold text-[#0F766E]">
+                  {st.roman}.
+                </span>
+                <span className="leading-relaxed">
+                  <MathText text={st.text[language]} />
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Paper 2 A–D MC Options */}
+        {question.options && (
           <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
             {question.options.map((opt) => {
               const isSelected = selectedOption === opt.id;
@@ -367,82 +374,31 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
                     isCompletedCorrect ? 'cursor-default' : 'cursor-pointer'
                   }`}
                 >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F0EFE9] font-mono-math text-xs font-bold text-[#16202A]">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono-math text-xs font-bold ${
+                      isCompletedCorrect && opt.isCorrect
+                        ? 'bg-[#0F766E] text-white'
+                        : isSelected
+                          ? 'bg-[#16202A] text-white'
+                          : 'bg-[#F0EFE9] text-[#16202A]'
+                    }`}
+                  >
                     {opt.id}
                   </span>
-                  <MathExpression latex={opt.latex} className="text-sm sm:text-base" />
+                  <span className="text-sm sm:text-base text-[#16202A]">
+                    {opt.label ? (
+                      <MathText text={opt.label[language]} />
+                    ) : (
+                      <MathExpression latex={opt.latex} />
+                    )}
+                  </span>
                 </button>
               );
             })}
           </div>
         )}
 
-        {/* Short Math Input Format with Live KaTeX Preview & Math Keypad */}
-        {question.format === 'short_input' && (
-          <div className="mt-5 space-y-3">
-            <div>
-              <label
-                htmlFor="practice-math-input"
-                className="block text-xs font-bold text-[#475569]"
-              >
-                {dict.inputLabel}
-              </label>
-              <input
-                ref={inputRef}
-                id="practice-math-input"
-                type="text"
-                value={inputValue}
-                disabled={isCompletedCorrect}
-                onChange={(e) => {
-                  setInputValue(e.target.value);
-                  if (gradeResult && gradeResult.status !== 'correct') {
-                    setGradeResult(null);
-                  }
-                }}
-                placeholder={question.inputPlaceholder?.[language] ?? ''}
-                autoComplete="off"
-                spellCheck={false}
-                className="mt-1.5 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 font-mono-math text-sm text-[#16202A] shadow-xs focus:border-[#0F766E] focus:outline-none disabled:bg-[#F7F6F2]"
-              />
-              {question.inputHint && (
-                <p className="mt-1 text-[11px] text-[#64748B]">
-                  {question.inputHint[language]}
-                </p>
-              )}
-            </div>
-
-            {/* Quick Math Keypad */}
-            {!isCompletedCorrect && (
-              <div className="flex flex-wrap gap-1.5" aria-label="Math symbol keypad">
-                {MATH_KEYPAD_TOKENS.map((tok) => (
-                  <button
-                    key={tok}
-                    type="button"
-                    onClick={() => insertToken(tok)}
-                    className="rounded-lg border border-[#E4E1D9] bg-[#F7F6F2] px-2.5 py-1 font-mono-math text-xs font-semibold text-[#16202A] hover:border-[#0F766E] hover:bg-white transition-colors cursor-pointer"
-                  >
-                    {tok === 'sqrt(' ? '√(' : tok}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Live KaTeX Preview */}
-            {livePreview && (
-              <div
-                id="practice-live-preview"
-                className="flex items-center justify-between rounded-xl border border-[#E4E1D9] bg-[#F7F6F2] px-4 py-2.5"
-              >
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                  {dict.livePreviewLabel}
-                </span>
-                <MathExpression latex={livePreview} className="text-base text-[#16202A]" />
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Two-Layer Grading Feedback Banners */}
+        {/* Grading Feedback Banners */}
         {gradeResult && (
           <div className="animate-fade-slide mt-5 space-y-2.5">
             {gradeResult.status === 'correct' && (
@@ -465,36 +421,6 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
                       <Sparkles className="h-3 w-3" />+{transition.xpEarned} XP
                     </span>
                   )}
-                </div>
-              </div>
-            )}
-
-            {gradeResult.status === 'wrong_form' && (
-              <div
-                id="wrong-form-banner"
-                className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-xs text-[#92400E]"
-              >
-                <div className="flex items-start gap-2.5">
-                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]" />
-                  <div>
-                    <div className="text-sm font-extrabold">{dict.formCheckBannerTitle}</div>
-                    <p className="mt-1 leading-relaxed">
-                      <MathText
-                        text={
-                          gradeResult.formDetail?.[language] ??
-                          gradeResult.feedback[language]
-                        }
-                      />
-                    </p>
-                    {detectedDef && (
-                      <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 font-mono-math text-[11px] font-bold text-[#B45309] border border-[#FDE68A]">
-                        <span>{detectedDef.code}</span>
-                        <span className="font-sans">
-                          · {language === 'en' ? detectedDef.enLabel : detectedDef.zhLabel}
-                        </span>
-                      </div>
-                    )}
-                  </div>
                 </div>
               </div>
             )}
@@ -522,13 +448,6 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
                     )}
                   </div>
                 </div>
-              </div>
-            )}
-
-            {gradeResult.status === 'invalid_syntax' && (
-              <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-3.5 text-xs text-[#334155]">
-                <div className="font-bold">{dict.invalidSyntaxTitle}</div>
-                <p className="mt-0.5">{gradeResult.feedback[language]}</p>
               </div>
             )}
 
@@ -566,27 +485,23 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
             <button
               id="practice-submit-btn"
               type="submit"
-              disabled={
-                question.format === 'mc' ? !selectedOption : inputValue.trim().length === 0
-              }
+              disabled={!selectedOption}
               className="inline-flex items-center gap-2 rounded-xl bg-[#16202A] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0F766E] disabled:opacity-40 transition-colors cursor-pointer"
             >
-              <span>
-                {gradeResult?.status === 'wrong_form'
-                  ? dict.tryAgainForm
-                  : dict.submitAnswer}
-              </span>
+              <span>{dict.submitAnswer}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           ) : (
-            <div />
+            <span className="hidden text-[11px] text-[#64748B] sm:inline">
+              {language === 'en' ? 'Tip: Press Enter for next question' : '提示：按 Enter 進入下一題'}
+            </span>
           )}
 
           {(isCompletedCorrect || attemptRecorded) && (
             <button
               id="practice-next-btn"
               type="button"
-              onClick={() => loadNextQuestion()}
+              onClick={loadNextQuestion}
               className="inline-flex items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#115E59] transition-colors cursor-pointer"
             >
               <span>{dict.nextQuestion}</span>
@@ -599,11 +514,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
         <SocraticHintPanel
           question={question}
           detectedMistakeCode={gradeResult?.detectedMistakeCode ?? null}
-          studentAnswer={
-            question.format === 'mc'
-              ? question.options?.find((o) => o.id === selectedOption)?.latex ?? ''
-              : inputValue
-          }
+          studentAnswer={studentAnsForTutor}
           autoOpenLevel={autoHintLevel}
           onFullRevealOpened={() => setUsedFullReveal(true)}
         />
