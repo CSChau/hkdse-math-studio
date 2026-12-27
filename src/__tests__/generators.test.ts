@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import katex from 'katex';
 import { NON_FOUNDATION_EXCLUSION_KEYWORDS, SYLLABUS_NODES } from '../data/syllabus';
 import { MISTAKE_MAP, MISTAKE_TAXONOMY } from '../data/mistakeTaxonomy';
+import { PAPER2_TOOLKIT } from '../data/paper2Toolkit';
 import { QuestionSessionEngine } from '../engine/questionEngine';
 import { pickPracticeFormat } from '../engine/adaptiveRouter';
 import { gradeMcSelection, gradeShortInput } from '../engine/grader';
@@ -223,6 +224,50 @@ describe('Procedural Foundation Generators, Paper 2 MC Archetypes & KaTeX Integr
 
     for (const tpl of expectedNewTemplates) {
       expect(seenTemplates.has(tpl), `Expected template "${tpl}" was never generated`).toBe(true);
+    }
+  });
+
+  it('validates all 6 nodes of PAPER2_TOOLKIT (formulas, Paper 2 shortcuts, dual-language glossaries) for KaTeX & Foundation-only scope', () => {
+    for (const node of SYLLABUS_NODES) {
+      const tk = PAPER2_TOOLKIT[node.id];
+      expect(tk, `Missing toolkit for ${node.id}`).toBeDefined();
+      expect(tk.formulas.length).toBeGreaterThanOrEqual(3);
+      expect(tk.shortcuts.length).toBeGreaterThanOrEqual(2);
+      expect(tk.glossary.length).toBeGreaterThanOrEqual(4);
+
+      for (const f of tk.formulas) {
+        expect(() =>
+          katex.renderToString(f.latex, { throwOnError: true, strict: 'warn' })
+        ).not.toThrow();
+        assertValidKaTeXProse(f.watchOut.en, `${f.id}.watchOut.en`);
+        assertValidKaTeXProse(f.watchOut.zh, `${f.id}.watchOut.zh`);
+      }
+
+      for (const s of tk.shortcuts) {
+        assertValidKaTeXProse(s.title.en, `${s.id}.title.en`);
+        assertValidKaTeXProse(s.title.zh, `${s.id}.title.zh`);
+        assertValidKaTeXProse(s.tip.en, `${s.id}.tip.en`);
+        assertValidKaTeXProse(s.tip.zh, `${s.id}.tip.zh`);
+        if (s.exampleLatex) {
+          expect(() =>
+            katex.renderToString(s.exampleLatex!, { throwOnError: true, strict: 'warn' })
+          ).not.toThrow();
+        }
+      }
+
+      for (const g of tk.glossary) {
+        expect(g.matchTerms.length).toBeGreaterThan(0);
+        assertValidKaTeXProse(g.hint.en, `${g.id}.hint.en`);
+        assertValidKaTeXProse(g.hint.zh, `${g.id}.hint.zh`);
+      }
+
+      const combined = JSON.stringify(tk).toLowerCase();
+      for (const forbidden of NON_FOUNDATION_EXCLUSION_KEYWORDS) {
+        expect(
+          combined.includes(forbidden.toLowerCase()),
+          `Non-Foundation keyword "${forbidden}" leaked into PAPER2_TOOLKIT.${node.id}`
+        ).toBe(false);
+      }
     }
   });
 });

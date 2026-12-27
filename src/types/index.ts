@@ -208,4 +208,9 @@ export interface SocraticTutorPayload {
   schemaNote?: string;
 }
 
+export interface LearnerScaffolds {
+  showDualTermPeek: boolean;
+  showFormulaDrawer: boolean;
+}
+
 export type AppView = 'skill_tree' | 'diagnostic' | 'practice' | 'mistake_clinic';

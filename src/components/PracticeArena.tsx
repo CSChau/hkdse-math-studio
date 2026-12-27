@@ -7,8 +7,10 @@ import {
   Award,
   CheckCircle2,
   Flame,
+  RotateCcw,
   Sparkles,
   Stethoscope,
+  X,
   XCircle,
 } from 'lucide-react';
 import { SYLLABUS_NODE_MAP } from '../data/syllabus';
@@ -31,6 +33,7 @@ import type {
 } from '../types';
 import { MathExpression, MathText } from './MathText';
 import { ParabolaDiagram } from './ParabolaDiagram';
+import { Paper2ToolkitBar } from './Paper2ToolkitBar';
 import { SocraticHintPanel } from './SocraticHintPanel';
 
 interface PracticeArenaProps {
@@ -55,6 +58,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
     sharedQuestionEngine.nextQuestion(nodeId, progress.currentTier, 'mc')
   );
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
+  const [eliminatedOptions, setEliminatedOptions] = useState<Record<string, boolean>>({});
   const [gradeResult, setGradeResult] = useState<GradeResult | null>(null);
   const [attemptRecorded, setAttemptRecorded] = useState(false);
   const [usedFullReveal, setUsedFullReveal] = useState(false);
@@ -66,6 +70,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
     const nextQ = sharedQuestionEngine.nextQuestion(nodeId, latestTier, 'mc');
     setQuestion(nextQ);
     setSelectedOption(null);
+    setEliminatedOptions({});
     setGradeResult(null);
     setAttemptRecorded(false);
     setUsedFullReveal(false);
@@ -79,12 +84,33 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
     const q = sharedQuestionEngine.nextQuestion(nodeId, latestTier, 'mc');
     setQuestion(q);
     setSelectedOption(null);
+    setEliminatedOptions({});
     setGradeResult(null);
     setAttemptRecorded(false);
     setUsedFullReveal(false);
     setAutoHintLevel(0);
     setTransition(null);
   }, [nodeId]);
+
+  const toggleEliminateOption = (optId: string) => {
+    if (gradeResult?.status === 'correct') return;
+    setEliminatedOptions((prev) => {
+      const nextElim = !prev[optId];
+      if (nextElim && selectedOption === optId) {
+        setSelectedOption(null);
+      }
+      return { ...prev, [optId]: nextElim };
+    });
+  };
+
+  const selectOptionCleanly = (optId: string) => {
+    if (gradeResult?.status === 'correct') return;
+    setSelectedOption(optId);
+    if (eliminatedOptions[optId]) {
+      setEliminatedOptions((prev) => ({ ...prev, [optId]: false }));
+    }
+    if (gradeResult?.status === 'incorrect') setGradeResult(null);
+  };
 
   const submitSelection = () => {
     if (!selectedOption) return;
@@ -150,6 +176,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
     ? MISTAKE_MAP[gradeResult.detectedMistakeCode]
     : null;
   const isCompletedCorrect = gradeResult?.status === 'correct';
+  const eliminatedCount = Object.values(eliminatedOptions).filter(Boolean).length;
 
   // Keyboard shortcuts for snappy Paper 2 MC gameplay (A-D choose option, Enter submit/next)
   useEffect(() => {
@@ -168,8 +195,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
       const key = e.key.toUpperCase();
       if (!isCompletedCorrect && ['A', 'B', 'C', 'D'].includes(key)) {
         if (question.options?.some((o) => o.id === key)) {
-          setSelectedOption(key);
-          if (gradeResult?.status === 'incorrect') setGradeResult(null);
+          selectOptionCleanly(key);
         }
       } else if (e.key === 'Enter') {
         if (isCompletedCorrect) {
@@ -184,7 +210,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question, isCompletedCorrect, selectedOption, gradeResult, attemptRecorded, usedFullReveal]);
+  }, [question, isCompletedCorrect, selectedOption, eliminatedOptions, gradeResult, attemptRecorded, usedFullReveal]);
 
   const pickedOption = question.options?.find((o) => o.id === selectedOption);
   const studentAnsForTutor = pickedOption
@@ -346,11 +372,21 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
           </div>
         )}
 
-        {/* Paper 2 A–D MC Options */}
+        {/* Learner-Diversity Paper 2 Exam Tools (Dual-Language Terms, Formulas & Shortcuts, Elimination status) */}
+        <Paper2ToolkitBar
+          question={question}
+          mode="practice"
+          eliminatedCount={eliminatedCount}
+          onResetEliminated={() => setEliminatedOptions({})}
+        />
+
+        {/* Paper 2 A–D MC Options with Strike-Out / Elimination Tool */}
         {question.options && (
-          <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
             {question.options.map((opt) => {
               const isSelected = selectedOption === opt.id;
+              const isEliminated = !isCompletedCorrect && Boolean(eliminatedOptions[opt.id]);
+
               let cardClass = 'border-[#E4E1D9] bg-white hover:border-[#94A3B8]';
               if (isCompletedCorrect && opt.isCorrect) {
                 cardClass = 'border-[#0F766E] bg-[#ECFDF5] ring-1 ring-[#0F766E]';
@@ -358,41 +394,95 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
                 cardClass = 'border-[#BE123C] bg-[#FFF1F2]';
               } else if (isSelected) {
                 cardClass = 'border-[#16202A] bg-[#F7F6F2] ring-1 ring-[#16202A]';
+              } else if (isEliminated) {
+                cardClass = 'border-dashed border-[#CBD5E1] bg-[#F7F6F2]/80 opacity-55';
               }
 
               return (
-                <button
+                <div
                   key={opt.id}
-                  id={`practice-mc-opt-${opt.id}`}
-                  type="button"
-                  disabled={isCompletedCorrect}
-                  onClick={() => {
-                    setSelectedOption(opt.id);
-                    if (gradeResult?.status === 'incorrect') setGradeResult(null);
+                  onContextMenu={(e) => {
+                    if (!isCompletedCorrect) {
+                      e.preventDefault();
+                      toggleEliminateOption(opt.id);
+                    }
                   }}
-                  className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-all ${cardClass} ${
-                    isCompletedCorrect ? 'cursor-default' : 'cursor-pointer'
-                  }`}
+                  className={`flex items-stretch overflow-hidden rounded-xl border transition-all ${cardClass}`}
                 >
-                  <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono-math text-xs font-bold ${
-                      isCompletedCorrect && opt.isCorrect
-                        ? 'bg-[#0F766E] text-white'
-                        : isSelected
-                          ? 'bg-[#16202A] text-white'
-                          : 'bg-[#F0EFE9] text-[#16202A]'
+                  <button
+                    id={`practice-mc-opt-${opt.id}`}
+                    type="button"
+                    disabled={isCompletedCorrect}
+                    onClick={() => selectOptionCleanly(opt.id)}
+                    className={`flex flex-1 items-center gap-3 p-4 text-left ${
+                      isCompletedCorrect ? 'cursor-default' : 'cursor-pointer'
                     }`}
                   >
-                    {opt.id}
-                  </span>
-                  <span className="text-sm sm:text-base text-[#16202A]">
-                    {opt.label ? (
-                      <MathText text={opt.label[language]} />
-                    ) : (
-                      <MathExpression latex={opt.latex} />
-                    )}
-                  </span>
-                </button>
+                    <span
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono-math text-xs font-bold ${
+                        isCompletedCorrect && opt.isCorrect
+                          ? 'bg-[#0F766E] text-white'
+                          : isSelected
+                            ? 'bg-[#16202A] text-white'
+                            : isEliminated
+                              ? 'bg-[#E2E8F0] text-[#94A3B8]'
+                              : 'bg-[#F0EFE9] text-[#16202A]'
+                      }`}
+                    >
+                      {opt.id}
+                    </span>
+                    <span
+                      className={`text-sm sm:text-base ${
+                        isEliminated
+                          ? 'text-[#94A3B8] line-through decoration-[#94A3B8] decoration-2'
+                          : 'text-[#16202A]'
+                      }`}
+                    >
+                      {opt.label ? (
+                        <MathText text={opt.label[language]} />
+                      ) : (
+                        <MathExpression latex={opt.latex} />
+                      )}
+                    </span>
+                  </button>
+
+                  {!isCompletedCorrect && (
+                    <button
+                      id={`practice-eliminate-${opt.id}`}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleEliminateOption(opt.id);
+                      }}
+                      title={
+                        isEliminated
+                          ? language === 'en'
+                            ? `Restore option ${opt.id}`
+                            : `還原選項 ${opt.id}`
+                          : language === 'en'
+                            ? `Cross out option ${opt.id}`
+                            : `排除選項 ${opt.id}`
+                      }
+                      aria-label={
+                        isEliminated
+                          ? `Restore option ${opt.id}`
+                          : `Cross out option ${opt.id}`
+                      }
+                      aria-pressed={isEliminated}
+                      className={`flex w-10 shrink-0 items-center justify-center border-l transition-colors cursor-pointer ${
+                        isEliminated
+                          ? 'border-[#CBD5E1] bg-[#E2E8F0]/70 text-[#475569] hover:bg-[#CBD5E1] hover:text-[#16202A]'
+                          : 'border-[#F0EFE9] text-[#94A3B8] hover:bg-[#FFF1F2] hover:text-[#BE123C]'
+                      }`}
+                    >
+                      {isEliminated ? (
+                        <RotateCcw className="h-3.5 w-3.5" />
+                      ) : (
+                        <X className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>

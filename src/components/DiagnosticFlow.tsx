@@ -30,6 +30,7 @@ import type {
 } from '../types';
 import { MathExpression, MathText } from './MathText';
 import { ParabolaDiagram } from './ParabolaDiagram';
+import { Paper2ToolkitBar } from './Paper2ToolkitBar';
 
 interface DiagnosticFlowProps {
   nodeId: SkillNodeId;
@@ -341,6 +342,9 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
               ))}
             </div>
           )}
+
+          {/* Dual-Language Term Peek for equitable EMI/CMI/NCS support during placement */}
+          <Paper2ToolkitBar question={question} mode="diagnostic" />
 
           {/* Paper 2 A–D MC Options */}
           {question.options && (

@@ -39,7 +39,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings }) => {
             id="brand-home-btn"
             type="button"
             onClick={navigateToSkillTree}
-            className="flex items-center gap-2.5 text-left group focus:outline-none"
+            className="flex min-w-0 items-center gap-2.5 text-left group focus:outline-none cursor-pointer"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#16202A] text-[#F7F6F2] font-bold text-sm tracking-tight shadow-sm group-hover:bg-[#0F766E] transition-colors">
               DSE
@@ -96,7 +96,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings }) => {
           </nav>
 
           {/* Right stats & controls */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {/* Compact Gamification Stats */}
             <div className="hidden items-center gap-2 rounded-xl border border-[#E4E1D9] bg-white px-2.5 py-1.5 text-xs font-semibold sm:flex">
               <span className="flex items-center gap-1 text-[#0F766E]" title={dict.xpLabel}>
@@ -124,9 +124,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings }) => {
               type="button"
               onClick={toggleLanguage}
               aria-label="Toggle language between English and Traditional Chinese"
-              className="flex items-center gap-1.5 rounded-xl border border-[#E4E1D9] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#16202A] shadow-xs hover:border-[#0F766E] hover:text-[#0F766E] transition-colors cursor-pointer"
+              className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-[#E4E1D9] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#16202A] shadow-xs hover:border-[#0F766E] hover:text-[#0F766E] transition-colors cursor-pointer"
             >
-              <Languages className="h-3.5 w-3.5 text-[#0F766E]" />
+              <Languages className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />
               <span className={language === 'en' ? 'font-bold text-[#0F766E]' : 'text-[#64748B]'}>
                 EN
               </span>
@@ -142,7 +142,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings }) => {
               type="button"
               onClick={onOpenSettings}
               title={dict.navSettingsExport}
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E4E1D9] bg-white text-[#475569] hover:border-[#16202A] hover:text-[#16202A] transition-colors cursor-pointer"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#E4E1D9] bg-white text-[#475569] hover:border-[#16202A] hover:text-[#16202A] transition-colors cursor-pointer"
             >
               <SlidersHorizontal className="h-4 w-4" />
             </button>

@@ -5,6 +5,7 @@ import type {
   AppView,
   ClampedDiagnosticTier,
   Language,
+  LearnerScaffolds,
   MistakeCode,
   MistakeLogEntry,
   NodeProgress,
@@ -46,9 +47,11 @@ export interface LearningStoreState {
   nodes: Record<SkillNodeId, NodeProgress>;
   mistakeLogs: MistakeLogEntry[];
   aiConfig: AiTutorConfig;
+  scaffolds: LearnerScaffolds;
 
   setLanguage: (lang: Language) => void;
   toggleLanguage: () => void;
+  toggleScaffold: (key: keyof LearnerScaffolds) => void;
   navigateToSkillTree: () => void;
   navigateToMistakeClinic: () => void;
   openDiagnostic: (nodeId: SkillNodeId) => void;
@@ -104,6 +107,11 @@ const DEFAULT_AI_CONFIG: AiTutorConfig = {
   apiKey: '',
   endpoint: '',
   model: 'gemini-2.5-flash',
+};
+
+const DEFAULT_SCAFFOLDS: LearnerScaffolds = {
+  showDualTermPeek: false,
+  showFormulaDrawer: false,
 };
 
 /**
@@ -197,10 +205,21 @@ export const useLearningStore = create<LearningStoreState>()(
       nodes: createInitialNodesMap(),
       mistakeLogs: [],
       aiConfig: DEFAULT_AI_CONFIG,
+      scaffolds: DEFAULT_SCAFFOLDS,
 
       setLanguage: (lang) => set({ language: lang }),
       toggleLanguage: () =>
         set((state) => ({ language: state.language === 'en' ? 'zh' : 'en' })),
+      toggleScaffold: (key) =>
+        set((state) => {
+          const current = state.scaffolds ?? DEFAULT_SCAFFOLDS;
+          return {
+            scaffolds: {
+              ...current,
+              [key]: !current[key],
+            },
+          };
+        }),
 
       navigateToSkillTree: () =>
         set({
@@ -345,8 +364,9 @@ export const useLearningStore = create<LearningStoreState>()(
           bestStreak: 0,
           nodes: createInitialNodesMap(),
           mistakeLogs: [],
-          // Preserve language preference on progress reset
+          // Preserve language and learner-diversity scaffold preferences on progress reset
           language: state.language,
+          scaffolds: state.scaffolds ?? DEFAULT_SCAFFOLDS,
         })),
     }),
     {
@@ -360,6 +380,7 @@ export const useLearningStore = create<LearningStoreState>()(
         nodes: state.nodes,
         mistakeLogs: state.mistakeLogs,
         aiConfig: state.aiConfig,
+        scaffolds: state.scaffolds,
       }),
     }
   )
