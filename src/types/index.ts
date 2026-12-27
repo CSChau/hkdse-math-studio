@@ -11,7 +11,9 @@ export type SkillNodeId =
   | 'quadratic_equations'
   | 'functions_graphs'
   | 'polynomials'
-  | 'variations';
+  | 'variations'
+  | 'coordinate_geometry'
+  | 'inequalities';
 
 export type Tier = 1 | 2 | 3 | 4 | 5;
 export type ClampedDiagnosticTier = 1 | 2 | 3 | 4;
@@ -41,7 +43,9 @@ export type MistakeCode =
   | 'QUD-01' | 'QUD-02' | 'QUD-03' | 'QUD-04' | 'QUD-05'
   | 'FUN-01' | 'FUN-02' | 'FUN-03' | 'FUN-04' | 'FUN-05'
   | 'PLY-01' | 'PLY-02' | 'PLY-03' | 'PLY-04' | 'PLY-05'
-  | 'VAR-01' | 'VAR-02' | 'VAR-03' | 'VAR-04' | 'VAR-05';
+  | 'VAR-01' | 'VAR-02' | 'VAR-03' | 'VAR-04' | 'VAR-05'
+  | 'COO-01' | 'COO-02' | 'COO-03' | 'COO-04' | 'COO-05'
+  | 'INQ-01' | 'INQ-02' | 'INQ-03' | 'INQ-04' | 'INQ-05';
 
 export interface MistakeDefinition {
   code: MistakeCode;
@@ -88,7 +92,7 @@ export interface StatementItem {
   text: BilingualText;
 }
 
-export interface GraphDiagramSpec {
+export interface QuadraticParabolaDiagramSpec {
   kind: 'quadratic_parabola';
   /** Quadratic curve in vertex form y = a(x - h)^2 + k */
   a: number;
@@ -104,6 +108,46 @@ export interface GraphDiagramSpec {
   horizontalLinePoints?: Array<{ x: number; y: number; label: string }>;
   shadeTriangle?: boolean;
 }
+
+export interface StraightLineSpec {
+  /** Line in general form A*x + B*y + C = 0 */
+  A: number;
+  B: number;
+  C: number;
+  label?: string;
+  color?: string;
+  dashed?: boolean;
+}
+
+export interface StraightLineDiagramSpec {
+  kind: 'straight_line';
+  lines: StraightLineSpec[];
+  equationBadgeLatex?: string;
+  hideNumericTicks?: boolean;
+  points?: Array<{ x: number; y: number; label: string; color?: string }>;
+  shadePolygon?: Array<[number, number]>;
+}
+
+export interface NumberLineDiagramSpec {
+  kind: 'number_line';
+  rays?: Array<{
+    bound: number;
+    dir: 'left' | 'right';
+    inclusive: boolean;
+  }>;
+  interval?: {
+    left: number;
+    right: number;
+    leftInclusive: boolean;
+    rightInclusive: boolean;
+  };
+  captionLatex?: string;
+}
+
+export type GraphDiagramSpec =
+  | QuadraticParabolaDiagramSpec
+  | StraightLineDiagramSpec
+  | NumberLineDiagramSpec;
 
 export interface ShortInputWrongPattern {
   expr: string;

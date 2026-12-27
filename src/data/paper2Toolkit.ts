@@ -14,6 +14,15 @@ export interface Paper2Shortcut {
   exampleLatex?: string;
 }
 
+export interface CasioFx50Tip {
+  id: string;
+  title: BilingualText;
+  /** Physical keycaps on Casio fx-50FH II */
+  keys: string[];
+  tip: BilingualText;
+  exampleLatex?: string;
+}
+
 export interface BilingualGlossaryTerm {
   id: string;
   en: string;
@@ -27,6 +36,7 @@ export interface NodePaper2Toolkit {
   nodeId: SkillNodeId;
   formulas: FormulaCard[];
   shortcuts: Paper2Shortcut[];
+  casioTips: CasioFx50Tip[];
   glossary: BilingualGlossaryTerm[];
 }
 
@@ -76,17 +86,38 @@ export const PAPER2_TOOLKIT: Record<SkillNodeId, NodePaper2Toolkit> = {
         id: 'ind-s1',
         title: { en: 'Paper 2 Number Substitution Check', zh: '卷二「代數試值」秒檢法' },
         tip: {
-          en: 'Unsure which simplified index expression or subject formula is right? Substitute small primes like $a = 2, b = 3$ into the question and test choices A–D on your calculator.',
-          zh: '對化簡或主項變換沒把握？可代入簡單數字（如 $a = 2, b = 3$）用計算機核對原式與 A–D 選項數值是否一致。',
+          en: 'Unsure which simplified index expression or subject formula is right? Substitute small primes like $a = 2, b = 3$ into the question and test choices A–D.',
+          zh: '對化簡或主項變換沒把握？可代入簡單質數（如 $a = 2, b = 3$）核對原式與 A–D 選項數值是否一致。',
         },
         exampleLatex: 'x = 2, y = 3 \\Rightarrow \\text{compare LHS vs A–D}',
       },
       {
         id: 'ind-s2',
-        title: { en: 'Eliminate Negative-Index Traps First', zh: '先以正指數與係數秒刪錯誤選項' },
+        title: { en: 'Eliminate Coefficient & Sign Traps First', zh: '先以數字係數秒刪錯誤選項' },
         tip: {
           en: 'Check the numerical coefficient first (e.g. $2^3 = 8$, not $6$)—this alone usually eliminates 2 choices immediately.',
-          zh: '先核對常數係數（如 $2^3 = 8$ 而非 $6$）及目標指數的正負，往往一秒即可排除兩個錯誤選項。',
+          zh: '先核對常數係數（如 $2^3 = 8$ 而非 $6$）及正指數位置，往往一秒即可排除兩個錯誤選項。',
+        },
+      },
+    ],
+    casioTips: [
+      {
+        id: 'ind-c1',
+        title: { en: 'Store Test Values in X & Y (No Re-typing!)', zh: '用記憶體 X、Y 秒驗指數與主項變換' },
+        keys: ['2.3', 'SHIFT', 'RCL', 'X', '3.7', 'SHIFT', 'RCL', 'Y'],
+        tip: {
+          en: 'Store non-integer test values (`2.3 → X`, `3.7 → Y`) using `SHIFT RCL )` (`X`) and `SHIFT RCL ,` (`Y`). Key the question expression with `ALPHA X` / `ALPHA Y` and compare the decimal with options A–D!',
+          zh: '按 `2.3 SHIFT RCL )` 存入 `X`、`3.7 SHIFT RCL ,` 存入 `Y`，再以 `ALPHA X`、`ALPHA Y` 計算原式與 A–D 選項，小數完全一致即為正解！',
+        },
+        exampleLatex: 'X = 2.3,\\; Y = 3.7 \\Rightarrow \\text{exact decimal match}',
+      },
+      {
+        id: 'ind-c2',
+        title: { en: 'Bracket Negative Indices on fx-50FH II', zh: '負次方務必按 (-) 鍵及括號' },
+        keys: ['^', '(', '(-)', '3', ')'],
+        tip: {
+          en: 'Always use the `(-)` key (not subtraction `−`) for negative powers, and press `a b/c` to inspect exact fractional coefficients.',
+          zh: '輸入負指數時緊記按 `(-)` 鍵並加括號；按 `a b/c` 可直接把小數化回最簡分數！',
         },
       },
     ],
@@ -177,18 +208,30 @@ export const PAPER2_TOOLKIT: Record<SkillNodeId, NodePaper2Toolkit> = {
       },
       {
         id: 'fac-s2',
-        title: { en: 'Factorization Expansion / Plug-In Test', zh: '因式分解卷二代值驗算' },
-        tip: {
-          en: 'Plug $x = 2, y = 3$ (avoid $0$ or $1$) into the given expression and into options A–D—only the fully equivalent factorization matches.',
-          zh: '代入 $x = 2, y = 3$（避免代 $0$ 或 $1$）比較原式與四個選項的值，並剔除未完全分解的選項。',
-        },
-      },
-      {
-        id: 'fac-s3',
         title: { en: 'Equal Selling Price Trap Alert', zh: '同售價一賺一蝕必為「虧蝕」' },
         tip: {
           en: 'When two items sell for the **same selling price** with $+p\\%$ gain on one and $-p\\%$ loss on the other, the net result is ALWAYS a **loss**—immediately cross out "no gain no loss" and any "gain" choice!',
           zh: '兩件貨品以**相同售價**售出且一賺 $p\\%$、一蝕 $p\\%$，整體結果**必定虧蝕**——立即刪去「無盈虧」及「盈利」選項！',
+        },
+      },
+    ],
+    casioTips: [
+      {
+        id: 'fac-c1',
+        title: { en: 'One-Line Compound Interest Keying', zh: '複利息一行過按機防錯法' },
+        keys: ['P', '×', '(', '1', '+', 'r', '÷', '100', '÷', 'k', ')', '^', '(', 'n', '×', 'k', ')', '−', 'P'],
+        tip: {
+          en: 'Key the entire interest formula in ONE line so you never round intermediate decimals. Remember to subtract `P` at the end when the question asks for **interest**!',
+          zh: '把整條複利息算式一次過輸入，避免中途四捨五入造成元位誤差；若問「利息」記得最後減 `P`！',
+        },
+      },
+      {
+        id: 'fac-c2',
+        title: { en: 'Factorization Verification via STO X & Y', zh: '因式分解代值秒核對（避開 0 和 1）' },
+        keys: ['2.3', 'SHIFT', 'RCL', 'X', '3.7', 'SHIFT', 'RCL', 'Y'],
+        tip: {
+          en: 'Store `2.3 → X` and `3.7 → Y` (avoid `0` or `1` where wrong factors can collide!). Evaluate the question expression, then evaluate options A–D—only the true factorization matches!',
+          zh: '存入 `2.3 → X`、`3.7 → Y`（切勿代 `0` 或 `1`），先計原式數值再核對選項，並剔除未完全分解的選項！',
         },
       },
     ],
@@ -305,6 +348,27 @@ export const PAPER2_TOOLKIT: Record<SkillNodeId, NodePaper2Toolkit> = {
         },
       },
     ],
+    casioTips: [
+      {
+        id: 'qud-c1',
+        title: { en: 'Built-In Formula 01: Instant Quadratic Roots', zh: '內置 Formula 01：一鍵解一元二次方程' },
+        keys: ['FMLA', '01', 'EXE', 'a', 'EXE', 'b', 'EXE', 'c', 'EXE'],
+        tip: {
+          en: 'First rearrange to $ax^2 + bx + c = 0$. Call built-in `FMLA 01` and enter $a, b, c$ (use `(-)` for negatives!). Press `EXE` twice to read both roots; press `a b/c` to convert decimals to exact fractions. If it shows **Math ERROR**, $\\Delta < 0$ (no real roots)!',
+          zh: '先整理成 $ax^2 + bx + c = 0$，按內置 `FMLA 01` 順序輸入 $a, b, c$（負數按 `(-)`）。按 `EXE` 讀兩個根，再按 `a b/c` 化為分數；出現 **Math ERROR** 即代表 $\\Delta < 0$（無實根）！',
+        },
+        exampleLatex: '\\text{FMLA } 01: ax^2 + bx + c = 0 \\rightarrow x_1, x_2',
+      },
+      {
+        id: 'qud-c2',
+        title: { en: 'Convert Decimal Roots to Exact Fractions', zh: '小數根一鍵還原最簡分數' },
+        keys: ['a b/c', 'SHIFT', 'a b/c'],
+        tip: {
+          en: 'After `FMLA 01` outputs a repeating decimal like `0.666666667`, press `a b/c` to display `2/3` (or `SHIFT a b/c` for improper fractions like `5/3`).',
+          zh: '若 `FMLA 01` 顯示循環小數（如 `0.666666667`），按 `a b/c` 可直接轉為 `2/3`，按 `SHIFT a b/c` 轉假分數！',
+        },
+      },
+    ],
     glossary: [
       {
         id: 'qud-g1',
@@ -397,12 +461,24 @@ export const PAPER2_TOOLKIT: Record<SkillNodeId, NodePaper2Toolkit> = {
           zh: '遇到 $y = (r_1 - x)(x + r_2) + c$，尾項 $+c$ 會令括號零點**不再是 $x$ 截距**！先驗開口與 $x=0$ 的真正 $y$ 截距，再配合排除法鎖定答案。',
         },
       },
+    ],
+    casioTips: [
       {
-        id: 'fun-s3',
-        title: { en: 'Negative Input Brackets Rule', zh: '代負數必加括號法則' },
+        id: 'fun-c1',
+        title: { en: 'Eliminate the −3² = −9 Trap with Memory X', zh: '用記憶體 X 徹底根治 −3² = −9 陷阱' },
+        keys: ['(-)', '3', 'SHIFT', 'RCL', 'X', 'ALPHA', 'X', 'x²'],
         tip: {
-          en: 'When evaluating $f(-a)$, always write $(-a)^2 = +a^2$, and in $f(a) - f(-a)$ remember even powers ($x^2$) and constants ($+k$) cancel completely!',
-          zh: '計算 $f(-a)$ 時務必寫成 $(-a)^2 = +a^2$；求 $f(a) - f(-a)$ 時，$x^2$ 項與常數 $+k$ 會自動抵消！',
+          en: 'On Casio fx-50FH II, keying `-3²` gives `-9`, BUT storing `-3 → X` and keying `X²` ALWAYS squares `-3` cleanly to `+9`! Use `▲` (Replay) to evaluate $f(a)$ and $f(-a)$ in seconds.',
+          zh: '直接按 `-3²` 會得出 `-9`；但若先按 `(-) 3 SHIFT RCL )` 存入 `X`，再打 `X²` 便自動計算 `(-3)² = +9`，再用方向鍵 `▲` 重覆代入即可！',
+        },
+      },
+      {
+        id: 'fun-c2',
+        title: { en: 'Find x-Intercepts & Triangle Base via FMLA 01', zh: '用 FMLA 01 秒求 x 截距與三角形底長' },
+        keys: ['FMLA', '01', 'EXE', 'a', 'EXE', 'b', 'EXE', 'c', 'EXE'],
+        tip: {
+          en: 'For quadratic graph area ($\\triangle ABV$) or $x$-intercepts, run `FMLA 01` on $ax^2+bx+c=0$ to read $r_1, r_2$, then average $\\frac{r_1+r_2}{2}$ for the vertex $x$-coordinate!',
+          zh: '計拋物線三角形面積時，先用 `FMLA 01` 讀出兩 $x$ 截距 $r_1, r_2$，再取平均數 $\\frac{r_1+r_2}{2}$ 即得頂點 $x$ 坐標！',
         },
       },
     ],
@@ -510,6 +586,26 @@ export const PAPER2_TOOLKIT: Record<SkillNodeId, NodePaper2Toolkit> = {
         },
       },
     ],
+    casioTips: [
+      {
+        id: 'ply-c1',
+        title: { en: 'Zero-Error Remainder Theorem via STO X', zh: '餘式定理用 STO X 零出錯代入' },
+        keys: ['(-)', '3', '÷', '2', 'SHIFT', 'RCL', 'X', 'EXE'],
+        tip: {
+          en: 'Store the divisor zero directly into `X` (e.g. for $2x+3$, key `(-) 3 ÷ 2 SHIFT RCL )`). Then type the polynomial using `ALPHA X` (`2X^3 - 5X^2 + X - 4`) and press `EXE`—press `a b/c` for an exact fractional remainder!',
+          zh: '把除式零點直接存入 `X`（例如除以 $2x+3$ 按 `(-) 3 ÷ 2 SHIFT RCL )`），再以 `ALPHA X` 鍵入整條多項式按 `EXE`，按 `a b/c` 即可得準確分數餘數！',
+        },
+      },
+      {
+        id: 'ply-c2',
+        title: { en: 'Test Factor Theorem Choices in 10 Seconds', zh: '用 Replay 鍵 10 秒試出因式' },
+        keys: ['▲', 'SHIFT', 'RCL', 'X', 'EXE'],
+        tip: {
+          en: 'Once your polynomial is typed in terms of `X`, just store each option’s root into `X` and press `▲` `EXE` to re-run—whichever gives `0` is the exact factor!',
+          zh: '打好含 `X` 的多項式後，只需逐一將選項的根存入 `X` 再按 `▲` `EXE`，得出 `0` 即為正確因式！',
+        },
+      },
+    ],
     glossary: [
       {
         id: 'ply-g1',
@@ -604,6 +700,26 @@ export const PAPER2_TOOLKIT: Record<SkillNodeId, NodePaper2Toolkit> = {
         },
       },
     ],
+    casioTips: [
+      {
+        id: 'var-c1',
+        title: { en: 'One-Step Variation % Change Calculation', zh: '變分百分變化一行按機法' },
+        keys: ['(', '1.2', 'x²', '÷', '0.75', '−', '1', ')', '×', '100', 'EXE'],
+        tip: {
+          en: 'Skip $k$ completely: key `(new numerator ÷ new denominator − 1) × 100`. A positive readout is `% increase`; a negative readout is `% decrease`!',
+          zh: '不用理會 $k$：直接按 `(新分子倍率 ÷ 新分母倍率 − 1) × 100`——正數代表百分增加，負數代表百分減少！',
+        },
+      },
+      {
+        id: 'var-c2',
+        title: { en: 'Solve Partial Variation $k_1, k_2$ with Simultaneous Prog', zh: '用聯立方程 Program 秒解部分變 $k_1, k_2$' },
+        keys: ['Prog', '1', 'EXE'],
+        tip: {
+          en: 'If you have the standard HKDSE **Simultaneous Linear Equations** program installed on your fx-50FH II, enter both $(x_1, y_1)$ and $(x_2, y_2)$ rows to read $k_1$ and $k_2$ instantly without algebra slips!',
+          zh: '如你的 fx-50FH II 已輸入 HKDSE 必備「二元一次聯立方程」Program，直接輸入兩組數據係數即可零失誤讀出 $k_1$ 及 $k_2$！',
+        },
+      },
+    ],
     glossary: [
       {
         id: 'var-g1',
@@ -644,6 +760,264 @@ export const PAPER2_TOOLKIT: Record<SkillNodeId, NodePaper2Toolkit> = {
           zh: '兩部分相加並設兩個常數：$y = k_1 + k_2 x$。',
         },
         matchTerms: ['partly', 'partial', '部分變', '一部分'],
+      },
+    ],
+  },
+
+  coordinate_geometry: {
+    nodeId: 'coordinate_geometry',
+    formulas: [
+      {
+        id: 'coo-f1',
+        title: { en: 'Slope, Mid-point & Distance', zh: '斜率、中點與距離公式' },
+        latex: 'm = \\frac{y_2-y_1}{x_2-x_1},\\; M = \\left(\\frac{x_1+x_2}{2},\\frac{y_1+y_2}{2}\\right),\\; d = \\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}',
+        watchOut: {
+          en: 'Slope is **rise ($y$) over run ($x$)**; Mid-point **adds** coordinates; Distance **subtracts** coordinates and takes the square root.',
+          zh: '斜率是 $y$ 差除以 $x$ 差；中點用**加**再除 $2$；距離用**減**再平方和開方。',
+        },
+      },
+      {
+        id: 'coo-f2',
+        title: { en: 'General Form $Ax + By + C = 0$', zh: '直線一般式 $Ax + By + C = 0$' },
+        latex: 'm = -\\frac{A}{B}, \\quad x\\text{-int} = -\\frac{C}{A}, \\quad y\\text{-int} = -\\frac{C}{B}',
+        watchOut: {
+          en: 'Every formula carries a **minus sign** when all terms sit on the LHS ($= 0$).',
+          zh: '當所有項移至左邊等於 $0$ 時，斜率與兩截距公式前面全部皆有**負號**！',
+        },
+      },
+      {
+        id: 'coo-f3',
+        title: { en: 'Parallel & Perpendicular Lines', zh: '平行線與垂直線條件' },
+        latex: 'L_1 \\parallel L_2 \\iff m_1 = m_2; \\quad L_1 \\perp L_2 \\iff m_1 m_2 = -1',
+        watchOut: {
+          en: 'Perpendicular slope = **flip fraction AND flip sign** (e.g. $\\frac{2}{3} \\perp -\\frac{3}{2}$).',
+          zh: '垂直斜率必為**負倒數**（分數上下倒轉兼變號，如 $\\frac{2}{3} \\perp -\\frac{3}{2}$）。',
+        },
+      },
+    ],
+    shortcuts: [
+      {
+        id: 'coo-s1',
+        title: { en: 'Paper 2 "Plug Point Into Options" Trick', zh: '求直線方程「代點入選項」秒刪法' },
+        tip: {
+          en: 'Asked for the equation of a line passing through $(x_0, y_0)$ (or a perpendicular bisector passing through mid-point $M$)? Plug $(x_0, y_0)$ into choices A–D first—any choice not giving $0$ is eliminated immediately!',
+          zh: '求通過已知點 $(x_0, y_0)$（或中點 $M$）的直線方程？先把坐標代入 A–D 選項，凡不等於 $0$ 者一秒排除！',
+        },
+      },
+      {
+        id: 'coo-s2',
+        title: { en: 'Perpendicular Swap Trick for $Ax + By + C = 0$', zh: '一般式垂直線「交換係數變一號」口訣' },
+        tip: {
+          en: 'Any line perpendicular to $Ax + By + C = 0$ immediately has the form **$Bx - Ay + k = 0$**—swap $A, B$, flip the middle sign, then plug in $(x_0, y_0)$ to find $k$!',
+          zh: '垂直於 $Ax + By + C = 0$ 的直線必可寫成 **$Bx - Ay + k = 0$**：將 $A, B$ 對調並改中間符號，再代已知點求 $k$！',
+        },
+        exampleLatex: '2x + 3y - 5 = 0 \\;\\perp\\; 3x - 2y + k = 0',
+      },
+    ],
+    casioTips: [
+      {
+        id: 'coo-c1',
+        title: { en: '1-Step Distance via Built-In Pol(Δx, Δy)', zh: '內置 Pol(Δx, Δy) 一鍵算兩點距離' },
+        keys: ['SHIFT', '+', 'Δx', ',', 'Δy', ')', 'EXE'],
+        tip: {
+          en: 'Casio fx-50FH II’s built-in `Pol(` (`SHIFT +`) computes $\\sqrt{\\Delta x^2 + \\Delta y^2}$ directly! Example: for $P(1, -2)$ and $Q(4, 2)$, key `Pol(3, 4) EXE` → displays `5` instantly (zero bracket errors!).',
+          zh: '按 `SHIFT +` 呼出內置 `Pol(` 並輸入 `(Δx, Δy)` 即直接算出 $\\sqrt{\\Delta x^2 + \\Delta y^2}$！例如 `Pol(3, 4) EXE` 一秒顯示 `5`，完全免去開方括號出錯！',
+        },
+        exampleLatex: '\\text{Pol}(x_2 - x_1,\\; y_2 - y_1) = \\sqrt{\\Delta x^2 + \\Delta y^2}',
+      },
+      {
+        id: 'coo-c2',
+        title: { en: 'Check Line Intersections with Simultaneous Prog or STO', zh: '用聯立 Program 或 STO X、Y 驗交點' },
+        keys: ['Prog', '1', 'EXE'],
+        tip: {
+          en: 'Rewrite both lines as $a_1 x + b_1 y = c_1$ and $a_2 x + b_2 y = c_2$ (watch the sign of $c$ moved to RHS!) to solve via your Simultaneous Linear Equations `Prog`, OR store candidate `(X, Y)` and check both equations give `0`.',
+          zh: '把兩條直線寫成 $a_1 x + b_1 y = c_1$（常數移往右邊要變號！）即可用聯立方程 Program 讀出交點；或直接把選項存入 `X, Y` 核對兩式是否為 `0`！',
+        },
+      },
+    ],
+    glossary: [
+      {
+        id: 'coo-g1',
+        en: 'slope / gradient',
+        zh: '斜率',
+        hint: {
+          en: 'Steepness of a straight line: $m = \\frac{y_2 - y_1}{x_2 - x_1} = -\\frac{A}{B}$.',
+          zh: '直線的傾斜度：$m = \\frac{y_2 - y_1}{x_2 - x_1} = -\\frac{A}{B}$。',
+        },
+        matchTerms: ['slope', 'gradient', '斜率'],
+      },
+      {
+        id: 'coo-g2',
+        en: 'perpendicular',
+        zh: '垂直',
+        hint: {
+          en: 'Meeting at $90^\\circ$: product of slopes equals $-1$ ($m_1 m_2 = -1$).',
+          zh: '兩線成 $90^\\circ$ 直角，斜率乘積為 $-1$（$m_1 m_2 = -1$）。',
+        },
+        matchTerms: ['perpendicular', '垂直'],
+      },
+      {
+        id: 'coo-g3',
+        en: 'perpendicular bisector',
+        zh: '垂直平分線',
+        hint: {
+          en: 'Line perpendicular to $AB$ ($m_1 m_2 = -1$) AND passing through the mid-point $M$ of $AB$.',
+          zh: '既垂直於線段 $AB$（$m_1 m_2 = -1$），又穿過 $AB$ 中點 $M$ 的直線。',
+        },
+        matchTerms: ['perpendicular bisector', 'bisector', '垂直平分線'],
+      },
+      {
+        id: 'coo-g4',
+        en: 'point of intersection',
+        zh: '交點',
+        hint: {
+          en: 'The coordinate $(x, y)$ that satisfies BOTH straight-line equations simultaneously.',
+          zh: '同時滿足兩條直線方程的坐標 $(x, y)$。',
+        },
+        matchTerms: ['intersection', 'intersect', 'cuts', '交點', '相交'],
+      },
+      {
+        id: 'coo-g5',
+        en: 'mid-point',
+        zh: '中點',
+        hint: {
+          en: 'Halfway point between $A$ and $B$: $\\left(\\frac{x_1+x_2}{2}, \\frac{y_1+y_2}{2}\\right)$.',
+          zh: '兩點正中間坐標：$\\left(\\frac{x_1+x_2}{2}, \\frac{y_1+y_2}{2}\\right)$。',
+        },
+        matchTerms: ['mid-point', 'midpoint', '中點'],
+      },
+      {
+        id: 'coo-g6',
+        en: 'x-intercept / y-intercept',
+        zh: 'x 截距／y 截距',
+        hint: {
+          en: 'Point where the line cuts the $x$-axis ($y = 0$) or $y$-axis ($x = 0$).',
+          zh: '直線與 $x$ 軸（$y=0$）或 $y$ 軸（$x=0$）的交點數值。',
+        },
+        matchTerms: ['intercept', 'x-axis', 'y-axis', '截距', 'x 軸', 'y 軸'],
+      },
+    ],
+  },
+
+  inequalities: {
+    nodeId: 'inequalities',
+    formulas: [
+      {
+        id: 'inq-f1',
+        title: { en: 'Negative Multiplication / Division Rule', zh: '乘除負數反轉不等號法則' },
+        latex: '-ax > b \\iff x < -\\frac{b}{a} \\quad (a > 0)',
+        watchOut: {
+          en: 'Adding/subtracting NEVER flips the sign. Only multiplying or dividing by a **negative** number flips $<$ to $>$ (and $\\le$ to $\\ge$).',
+          zh: '加減移項永不反轉不等號；只有兩邊同乘或同除**負數**時才須反轉不等號！',
+        },
+      },
+      {
+        id: 'inq-f2',
+        title: { en: 'Compound "AND" vs. "OR" Logic', zh: '複合不等式「及」與「或」規則' },
+        latex: '\\text{AND } (\\cap): \\text{overlap (tighter)}; \\quad \\text{OR } (\\cup): \\text{union (wider)}',
+        watchOut: {
+          en: 'For same-direction rays like $x < 2$ and $x < 5$: **AND** keeps $x < 2$; **OR** keeps $x < 5$!',
+          zh: '同向解線（如 $x < 2$ 與 $x < 5$）：「**及**」取較嚴格的 $x < 2$，「**或**」取較寬鬆的 $x < 5$！',
+        },
+      },
+      {
+        id: 'inq-f3',
+        title: { en: 'Integer Count Formula', zh: '區間整數個數公式' },
+        latex: '\\text{Count from } m \\text{ to } n \\text{ inclusive} = n - m + 1',
+        watchOut: {
+          en: 'Check strict ($<, >$) vs inclusive ($\\le, \\ge$) endpoints first, and remember **$0$ is an integer**!',
+          zh: '先分清端點是否包含（空心點不含、實心點含），並緊記 **$0$ 也是整數**！',
+        },
+      },
+    ],
+    shortcuts: [
+      {
+        id: 'inq-s1',
+        title: { en: 'Paper 2 "Test One Smart Number" Eliminator', zh: '卷二「代試點數」極速排除法' },
+        tip: {
+          en: 'Compare options A–D and pick a test number (like $x = 0$ or a number right between two boundaries) that is TRUE in 2 options and FALSE in the other 2. Plug it into the question to eliminate 2 choices in 5 seconds!',
+          zh: '先看 A–D 選項的差異，揀一個測試值（如 $x = 0$ 或兩邊界之間的整數）代回原題驗證真偽，5 秒即刪去一半錯誤選項！',
+        },
+      },
+      {
+        id: 'inq-s2',
+        title: { en: 'EMI Inequality Keyword Translation', zh: 'EMI 應用題關鍵字即時轉換' },
+        tip: {
+          en: '**at most / not more than / not greater than** $\\rightarrow \\le$; **at least / not less than** $\\rightarrow \\ge$; **fewer than / less than** $\\rightarrow <$; **exceeds / more than** $\\rightarrow >$.',
+          zh: '**at most / not more than** $\\rightarrow \\le$；**at least / not less than** $\\rightarrow \\ge$；**less than** $\\rightarrow <$；**more than / exceeds** $\\rightarrow >$。',
+        },
+      },
+    ],
+    casioTips: [
+      {
+        id: 'inq-c1',
+        title: { en: 'Test Boundary & Neighbour Integers with STO X', zh: '用 STO X 驗算不等號方向與邊界整數' },
+        keys: ['3', 'SHIFT', 'RCL', 'X', 'EXE'],
+        tip: {
+          en: 'Not sure whether $x < 4$ or $x > 4$, or whether $3$ or $4$ is the greatest integer? Store `3 → X` (`3 SHIFT RCL )`), evaluate `LHS − RHS` on your fx-50FH II, then store `4 → X` and press `▲ EXE` to be 100% certain!',
+          zh: '怕除負數漏變號或最大整數差 $1$？先把候選整數存入 `X` 計算 `左式 − 右式`，再存入相鄰整數按 `▲ EXE` 重算一次，百份百零失誤！',
+        },
+      },
+      {
+        id: 'inq-c2',
+        title: { en: 'Exact Fractional Bounds via a b/c', zh: '用 a b/c 核對分數邊界與整數截斷' },
+        keys: ['÷', 'EXE', 'a b/c'],
+        tip: {
+          en: 'When solving word problems like $6x \\le 47$, key `47 ÷ 6 EXE` (`7.8333...`) to see immediately that the greatest integer is `7` (NOT rounded up to `8`!).',
+          zh: '遇到應用題（如 $6x \\le 47$），按 `47 ÷ 6 EXE` 見 `7.8333...`，立即確定最大整數是 `7`（不可四捨五入進成 `8`！）。',
+        },
+      },
+    ],
+    glossary: [
+      {
+        id: 'inq-g1',
+        en: 'at most / not more than',
+        zh: '不多於（≤）',
+        hint: {
+          en: 'Includes the upper limit: translates to $\\le$ (less than or equal to).',
+          zh: '包含上限值，翻譯為 $\\le$（小於或等於）。',
+        },
+        matchTerms: ['at most', 'not more than', 'not greater than', '不多於', '不大於'],
+      },
+      {
+        id: 'inq-g2',
+        en: 'at least / not less than',
+        zh: '不少於（≥）',
+        hint: {
+          en: 'Includes the lower limit: translates to $\\ge$ (greater than or equal to).',
+          zh: '包含下限值，翻譯為 $\\ge$（大於或等於）。',
+        },
+        matchTerms: ['at least', 'not less than', '不少於', '不小於'],
+      },
+      {
+        id: 'inq-g3',
+        en: 'compound inequality (and / or)',
+        zh: '複合不等式（及／或）',
+        hint: {
+          en: '**and** requires BOTH inequalities to hold (overlap); **or** requires AT LEAST ONE to hold (union).',
+          zh: '「**及**」須同時滿足兩式（取重疊）；「**或**」只需滿足其中一式（取併集）。',
+        },
+        matchTerms: ['compound', 'and', 'or', '複合', '及', '或'],
+      },
+      {
+        id: 'inq-g4',
+        en: 'greatest / least integer',
+        zh: '最大／最小整數',
+        hint: {
+          en: 'Largest or smallest whole number ($\\dots, -2, -1, 0, 1, 2, \\dots$) that satisfies the inequality.',
+          zh: '滿足不等式的最大或最小整數（緊記包括 $0$ 及負整數）。',
+        },
+        matchTerms: ['greatest', 'least', 'maximum', 'integer', 'integers', '最大', '最小', '最多', '整數'],
+      },
+      {
+        id: 'inq-g5',
+        en: 'number line (open vs. closed dot)',
+        zh: '數線（空心點與實心點）',
+        hint: {
+          en: 'Hollow circle ($\\circ$) excludes the endpoint ($<, >$); solid dot ($\\bullet$) includes it ($\\le, \\ge$).',
+          zh: '空心點（$\\circ$）代表不含端點（$<, >$）；實心點（$\\bullet$）代表包含端點（$\\le, \\ge$）。',
+        },
+        matchTerms: ['number line', '數線'],
       },
     ],
   },

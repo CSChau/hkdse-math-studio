@@ -10,16 +10,19 @@ import {
   GitBranch,
   Percent,
   RotateCcw,
+  Ruler,
   Scale,
   ShieldCheck,
   Sigma,
   Sparkles,
   Superscript,
+  TrendingUp,
 } from 'lucide-react';
 import { SYLLABUS_NODES } from '../data/syllabus';
 import { t } from '../data/i18n';
 import { useLearningStore } from '../store/useLearningStore';
 import type { SkillNodeId, Tier } from '../types';
+import { MathText } from './MathText';
 
 const NODE_ICONS: Record<SkillNodeId, React.ComponentType<{ className?: string }>> = {
   indices_subject: Superscript,
@@ -28,6 +31,8 @@ const NODE_ICONS: Record<SkillNodeId, React.ComponentType<{ className?: string }
   functions_graphs: FunctionSquare,
   polynomials: GitBranch,
   variations: Scale,
+  coordinate_geometry: TrendingUp,
+  inequalities: Ruler,
 };
 
 const TIERS: Tier[] = [1, 2, 3, 4, 5];
@@ -212,7 +217,7 @@ export const SkillTree: React.FC = () => {
 
                   {/* Subtitle */}
                   <p className="mt-3 text-xs leading-relaxed text-[#475569]">
-                    {node.subtitle[language]}
+                    <MathText text={node.subtitle[language]} />
                   </p>
 
                   {/* 5-Tier Ladder Bar */}

@@ -6,6 +6,8 @@ import { generateQuadraticEquationsQuestion } from './generators/quadraticEquati
 import { generateFunctionsGraphsQuestion } from './generators/functionsGraphs';
 import { generatePolynomialsQuestion } from './generators/polynomials';
 import { generateVariationsQuestion } from './generators/variations';
+import { generateCoordinateGeometryQuestion } from './generators/coordinateGeometry';
+import { generateInequalitiesQuestion } from './generators/inequalities';
 
 const MAX_RETRIES = 40;
 
@@ -31,6 +33,10 @@ export function generateRawQuestion(
       return generatePolynomialsQuestion(tier, format, rng);
     case 'variations':
       return generateVariationsQuestion(tier, format, rng);
+    case 'coordinate_geometry':
+      return generateCoordinateGeometryQuestion(tier, format, rng);
+    case 'inequalities':
+      return generateInequalitiesQuestion(tier, format, rng);
   }
 }
 

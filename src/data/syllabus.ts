@@ -25,6 +25,10 @@ export const NON_FOUNDATION_EXCLUSION_KEYWORDS: readonly string[] = [
   'hcf of polynomials',
   'lcm of polynomials',
   'graph transformation',
+  'equation of circle',
+  'quadratic inequality',
+  'linear programming',
+  'feasible region',
   '復數',
   '複數',
   '對數',
@@ -35,6 +39,9 @@ export const NON_FOUNDATION_EXCLUSION_KEYWORDS: readonly string[] = [
   '配方法',
   '兩根之和',
   '兩根之積',
+  '圓的方程',
+  '二次不等式',
+  '線性規劃',
 ];
 
 export const SYLLABUS_NODES: SyllabusNode[] = [
@@ -433,6 +440,138 @@ export const SYLLABUS_NODES: SyllabusNode[] = [
     ],
     prerequisites: ['indices_subject', 'functions_graphs'],
     accentColor: '#9A3412',
+  },
+  {
+    id: 'coordinate_geometry',
+    order: 7,
+    codePrefix: 'COO',
+    title: {
+      en: 'Coordinate Geometry (Straight Lines)',
+      zh: '直線坐標幾何',
+    },
+    shortTitle: {
+      en: 'Straight Lines',
+      zh: '直線坐標',
+    },
+    subtitle: {
+      en: 'Distance, midpoint, slope, parallel/perpendicular lines, general form $Ax+By+C=0$, and straight-line graphs.',
+      zh: '距離、中點、斜率、平行與垂直條件、直線一般式 $Ax+By+C=0$ 及圖像判讀。',
+    },
+    foundationTopics: [
+      {
+        en: 'Distance formula, midpoint formula, and slope between two points',
+        zh: '兩點距離公式、中點公式及斜率計算',
+      },
+      {
+        en: 'Parallel ($m_1 = m_2$) and perpendicular ($m_1 m_2 = -1$) straight lines',
+        zh: '平行線（$m_1 = m_2$）與垂直線（$m_1 m_2 = -1$）斜率關係',
+      },
+      {
+        en: 'General form $Ax+By+C=0$, intercepts, intersections, triangle area, and straight-line sign graphs',
+        zh: '直線一般式、截距、交點坐標、坐標軸圍成三角形面積及圖像常數正負判別',
+      },
+    ],
+    excludedNonFoundation: [
+      {
+        en: 'Equations of circles, loci, and 3D coordinates (NF)',
+        zh: '圓的方程、軌跡及三維坐標（非基礎課題）',
+      },
+    ],
+    tiers: [
+      {
+        tier: 1,
+        title: { en: 'Slope, Midpoint & Distance Basics', zh: '斜率、中點與兩點距離' },
+        focus: { en: 'Direct formula checks with clean integer and Pythagorean-triple coordinates.', zh: '準確套用斜率、中點與距離公式（配搭整數畢氏數組）。' },
+      },
+      {
+        tier: 2,
+        title: { en: 'General Form & Parallel / Perpendicular', zh: '一般式截距與平行／垂直條件' },
+        focus: { en: 'Reading $-A/B$, $-C/A$, $-C/B$ from $Ax+By+C=0$ and solving $m_1 m_2 = -1$.', zh: '由 $Ax+By+C=0$ 讀出斜率與截距，及利用 $m_1 m_2 = -1$ 求未知數。' },
+      },
+      {
+        tier: 3,
+        title: { en: 'Line Equations & Graph Sign Analysis', zh: '求直線方程與圖像常數正負' },
+        focus: { en: 'Point-slope form to general form and HKDSE straight-line sign graphs.', zh: '點斜式化一般式及 HKDSE 卷二直線圖像常數正負判斷。' },
+      },
+      {
+        tier: 4,
+        title: { en: 'Intersections & Axis Triangle Areas', zh: '兩線交點與坐標軸三角形面積' },
+        focus: { en: 'Solving two-line intersections and finding areas bounded by lines and axes.', zh: '聯立求兩直線交點及求直線與坐標軸圍成的三角形面積。' },
+      },
+      {
+        tier: 5,
+        title: { en: 'HKDSE Paper 2 Straight-Line Synthesis', zh: 'HKDSE 卷二直線綜合與 I/II/III' },
+        focus: { en: 'Two-line graphical I, II, III comparisons and perpendicular bisector equations.', zh: '雙直線圖像 I、II、III 判斷題及垂直平分線方程。' },
+      },
+    ],
+    prerequisites: ['indices_subject', 'functions_graphs'],
+    accentColor: '#0369A1',
+  },
+  {
+    id: 'inequalities',
+    order: 8,
+    codePrefix: 'INQ',
+    title: {
+      en: 'Linear Inequalities (One Unknown)',
+      zh: '一元一次不等式',
+    },
+    shortTitle: {
+      en: 'Inequalities',
+      zh: '不等式',
+    },
+    subtitle: {
+      en: 'Single & fractional linear inequalities, negative-division flips, compound AND/OR logic, and integer solutions.',
+      zh: '單一與分數線性不等式、負數乘除變號、複合「及／或」不等式與整數解計數。',
+    },
+    foundationTopics: [
+      {
+        en: 'Solving linear inequalities with negative sign flips and graphical number-line representation',
+        zh: '解一元一次不等式（含乘除負數反轉不等號）及數線圖像表示',
+      },
+      {
+        en: 'Compound linear inequalities connected by "and" or "or" (HKDSE Paper 2 core)',
+        zh: '以「及」或「或」連接的複合一元一次不等式（HKDSE 卷二必考）',
+      },
+      {
+        en: 'Greatest/least integer solutions, counting integer solutions, and EMI wording ("at most", "at least")',
+        zh: '最大／最小整數解、整數解個數計算及應用題字眼（「不多於」、「不少於」）',
+      },
+    ],
+    excludedNonFoundation: [
+      {
+        en: 'Quadratic inequalities and 2D linear programming / feasible regions (NF)',
+        zh: '二次不等式及二維線性規劃（非基礎課題）',
+      },
+    ],
+    tiers: [
+      {
+        tier: 1,
+        title: { en: 'Sign Flips & Number Line Reading', zh: '負數變號與數線判讀' },
+        focus: { en: 'Dividing by negative coefficients and reading open vs. closed dots on number lines.', zh: '乘除負數反轉不等號及辨識數線上空心點／實心點。' },
+      },
+      {
+        tier: 2,
+        title: { en: 'Brackets & Fractional Inequalities', zh: '括號與分數線性不等式' },
+        focus: { en: 'Clearing denominators safely and expanding negative brackets without sign slips.', zh: '通分去分母並正確展開負括號求解。' },
+      },
+      {
+        tier: 3,
+        title: { en: 'Compound "AND" & Extremum Integers', zh: '複合「及」不等式與極值整數' },
+        focus: { en: 'Bounded intervals $a < px+q \\le b$ and greatest/least integer checks.', zh: '雙邊不等式及求滿足條件之最大／最小整數。' },
+      },
+      {
+        tier: 4,
+        title: { en: 'Compound "OR" & Integer Counting', zh: '複合「或」不等式與整數解個數' },
+        focus: { en: 'Union logic for "or" inequalities and counting integers in half-open ranges.', zh: '「或」不等式併集合併及計算區間內整數個數。' },
+      },
+      {
+        tier: 5,
+        title: { en: 'HKDSE Paper 2 AND/OR Traps & Word Problems', zh: 'HKDSE 卷二複合陷阱與應用題' },
+        focus: { en: 'Overlapping AND/OR absorption traps and EMI budget/constraint problems.', zh: '同向複合不等式「及／或」吸收陷阱及英文應用題。' },
+      },
+    ],
+    prerequisites: ['indices_subject'],
+    accentColor: '#7C3AED',
   },
 ];
 

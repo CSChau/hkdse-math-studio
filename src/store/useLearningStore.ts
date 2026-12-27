@@ -382,6 +382,25 @@ export const useLearningStore = create<LearningStoreState>()(
         aiConfig: state.aiConfig,
         scaffolds: state.scaffolds,
       }),
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState as Partial<LearningStoreState> | undefined) ?? {};
+        return {
+          ...currentState,
+          ...persisted,
+          nodes: {
+            ...createInitialNodesMap(),
+            ...(persisted.nodes ?? {}),
+          },
+          scaffolds: {
+            ...DEFAULT_SCAFFOLDS,
+            ...(persisted.scaffolds ?? {}),
+          },
+          aiConfig: {
+            ...DEFAULT_AI_CONFIG,
+            ...(persisted.aiConfig ?? {}),
+          },
+        };
+      },
     }
   )
 );

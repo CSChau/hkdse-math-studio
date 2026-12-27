@@ -35,11 +35,11 @@ function assertValidKaTeXProse(text: string, context: string): void {
 }
 
 describe('Procedural Foundation Generators, Paper 2 MC Archetypes & KaTeX Integrity', () => {
-  it('defines exactly 6 Foundation nodes and 30 unique bilingual mistake codes (5 per node)', () => {
-    expect(SYLLABUS_NODES).toHaveLength(6);
-    expect(MISTAKE_TAXONOMY).toHaveLength(30);
+  it('defines exactly 8 Foundation nodes and 40 unique bilingual mistake codes (5 per node)', () => {
+    expect(SYLLABUS_NODES).toHaveLength(8);
+    expect(MISTAKE_TAXONOMY).toHaveLength(40);
     const uniqueCodes = new Set(MISTAKE_TAXONOMY.map((m) => m.code));
-    expect(uniqueCodes.size).toBe(30);
+    expect(uniqueCodes.size).toBe(40);
 
     for (const node of SYLLABUS_NODES) {
       const nodeCodes = MISTAKE_TAXONOMY.filter((m) => m.nodeId === node.id);
@@ -69,8 +69,8 @@ describe('Procedural Foundation Generators, Paper 2 MC Archetypes & KaTeX Integr
     }
   });
 
-  it('generates non-repeating, valid Foundation-only, auto-gradable problems across all 6 nodes x Tiers 1–5', () => {
-    const engine = new QuestionSessionEngine(500);
+  it('generates non-repeating, valid Foundation-only, auto-gradable problems across all 8 nodes x Tiers 1–5', () => {
+    const engine = new QuestionSessionEngine(800);
     const tiers: Tier[] = [1, 2, 3, 4, 5];
 
     for (const node of SYLLABUS_NODES) {
@@ -120,11 +120,26 @@ describe('Procedural Foundation Generators, Paper 2 MC Archetypes & KaTeX Integr
             });
           }
           if (q.diagram) {
-            expect(q.diagram.kind).toBe('quadratic_parabola');
-            expect(Number.isFinite(q.diagram.a) && q.diagram.a !== 0).toBe(true);
-            expect(() =>
-              katex.renderToString(q.diagram!.equationLatex, { throwOnError: true })
-            ).not.toThrow();
+            if (q.diagram.kind === 'quadratic_parabola') {
+              expect(Number.isFinite(q.diagram.a) && q.diagram.a !== 0).toBe(true);
+              expect(() =>
+                katex.renderToString(q.diagram!.kind === 'quadratic_parabola' ? q.diagram!.equationLatex : '', { throwOnError: true })
+              ).not.toThrow();
+            } else if (q.diagram.kind === 'straight_line') {
+              expect(q.diagram.lines.length).toBeGreaterThanOrEqual(1);
+              if (q.diagram.equationBadgeLatex) {
+                expect(() =>
+                  katex.renderToString(q.diagram!.kind === 'straight_line' ? q.diagram!.equationBadgeLatex! : '', { throwOnError: true })
+                ).not.toThrow();
+              }
+            } else if (q.diagram.kind === 'number_line') {
+              expect(Boolean(q.diagram.rays?.length || q.diagram.interval)).toBe(true);
+              if (q.diagram.captionLatex) {
+                expect(() =>
+                  katex.renderToString(q.diagram!.kind === 'number_line' ? q.diagram!.captionLatex! : '', { throwOnError: true })
+                ).not.toThrow();
+              }
+            }
           }
           expect(() =>
             katex.renderToString(q.canonicalLatex, { throwOnError: true })
@@ -166,10 +181,10 @@ describe('Procedural Foundation Generators, Paper 2 MC Archetypes & KaTeX Integr
     }
   });
 
-  it('exercises every new HKDSE Paper 2 archetype (Percentages + SVG Parabolas + I/II/III statements) cleanly', () => {
-    const engine = new QuestionSessionEngine(800);
+  it('exercises every HKDSE Paper 2 archetype across Percentages, Functions, Coordinate Geometry & Inequalities cleanly', () => {
+    const engine = new QuestionSessionEngine(1200);
     const seenTemplates = new Set<string>();
-    const expectedNewTemplates = [
+    const expectedTemplates = [
       'fac-t2-weighted-group',
       'fac-t3-cost-vs-selling-base',
       'fac-t4-multi-period-compound',
@@ -183,11 +198,32 @@ describe('Procedural Foundation Generators, Paper 2 MC Archetypes & KaTeX Integr
       'fun-t4-svg-hline-symmetry',
       'fun-t5-parabola-triangle-area',
       'fun-t5-roman-statements',
+      'coo-t1-slope',
+      'coo-t1-midpoint',
+      'coo-t1-distance',
+      'coo-t2-general-slope-int',
+      'coo-t2-perp-parallel-k',
+      'coo-t3-line-eq-perp',
+      'coo-t3-svg-line-signs',
+      'coo-t4-intersection',
+      'coo-t4-svg-axis-triangle',
+      'coo-t5-svg-roman-two-lines',
+      'coo-t5-perp-bisector',
+      'inq-t1-neg-flip',
+      'inq-t1-svg-numberline',
+      'inq-t2-brackets',
+      'inq-t2-fractional',
+      'inq-t3-compound-and',
+      'inq-t3-greatest-least-int',
+      'inq-t4-compound-or',
+      'inq-t4-count-integers',
+      'inq-t5-and-or-trap',
+      'inq-t5-word-problem',
     ];
 
-    for (const nodeId of ['factorization_percent', 'functions_graphs'] as const) {
-      for (const tier of [2, 3, 4, 5] as Tier[]) {
-        for (let i = 0; i < 40; i++) {
+    for (const nodeId of ['factorization_percent', 'functions_graphs', 'coordinate_geometry', 'inequalities'] as const) {
+      for (const tier of [1, 2, 3, 4, 5] as Tier[]) {
+        for (let i = 0; i < 35; i++) {
           const q = engine.nextQuestion(nodeId, tier, 'mc');
           seenTemplates.add(q.templateId);
 
@@ -200,11 +236,6 @@ describe('Procedural Foundation Generators, Paper 2 MC Archetypes & KaTeX Integr
           for (const st of q.statements ?? []) {
             assertValidKaTeXProse(st.text.en, `${q.id}.stmt.${st.roman}.en`);
             assertValidKaTeXProse(st.text.zh, `${q.id}.stmt.${st.roman}.zh`);
-          }
-          if (q.diagram) {
-            expect(() =>
-              katex.renderToString(q.diagram!.equationLatex, { throwOnError: true })
-            ).not.toThrow();
           }
           expect(q.options).toHaveLength(4);
           for (const opt of q.options!) {
@@ -222,17 +253,18 @@ describe('Procedural Foundation Generators, Paper 2 MC Archetypes & KaTeX Integr
       }
     }
 
-    for (const tpl of expectedNewTemplates) {
+    for (const tpl of expectedTemplates) {
       expect(seenTemplates.has(tpl), `Expected template "${tpl}" was never generated`).toBe(true);
     }
   });
 
-  it('validates all 6 nodes of PAPER2_TOOLKIT (formulas, Paper 2 shortcuts, dual-language glossaries) for KaTeX & Foundation-only scope', () => {
+  it('validates all 8 nodes of PAPER2_TOOLKIT (formulas, Paper 2 shortcuts, Casio fx-50FH II tips, dual-language glossaries) for KaTeX & Foundation-only scope', () => {
     for (const node of SYLLABUS_NODES) {
       const tk = PAPER2_TOOLKIT[node.id];
       expect(tk, `Missing toolkit for ${node.id}`).toBeDefined();
       expect(tk.formulas.length).toBeGreaterThanOrEqual(3);
       expect(tk.shortcuts.length).toBeGreaterThanOrEqual(2);
+      expect(tk.casioTips.length).toBeGreaterThanOrEqual(2);
       expect(tk.glossary.length).toBeGreaterThanOrEqual(4);
 
       for (const f of tk.formulas) {
@@ -251,6 +283,19 @@ describe('Procedural Foundation Generators, Paper 2 MC Archetypes & KaTeX Integr
         if (s.exampleLatex) {
           expect(() =>
             katex.renderToString(s.exampleLatex!, { throwOnError: true, strict: 'warn' })
+          ).not.toThrow();
+        }
+      }
+
+      for (const c of tk.casioTips) {
+        expect(c.keys.length).toBeGreaterThanOrEqual(2);
+        assertValidKaTeXProse(c.title.en, `${c.id}.title.en`);
+        assertValidKaTeXProse(c.title.zh, `${c.id}.title.zh`);
+        assertValidKaTeXProse(c.tip.en, `${c.id}.tip.en`);
+        assertValidKaTeXProse(c.tip.zh, `${c.id}.tip.zh`);
+        if (c.exampleLatex) {
+          expect(() =>
+            katex.renderToString(c.exampleLatex!, { throwOnError: true, strict: 'warn' })
           ).not.toThrow();
         }
       }

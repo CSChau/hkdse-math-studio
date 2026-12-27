@@ -32,7 +32,7 @@ import type {
   SkillNodeId,
 } from '../types';
 import { MathExpression, MathText } from './MathText';
-import { ParabolaDiagram } from './ParabolaDiagram';
+import { QuestionDiagram } from './QuestionDiagram';
 import { Paper2ToolkitBar } from './Paper2ToolkitBar';
 import { SocraticHintPanel } from './SocraticHintPanel';
 
@@ -350,8 +350,8 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({ nodeId }) => {
           <MathText text={question.prompt[language]} />
         </div>
 
-        {/* Optional Dynamic SVG Graph Diagram */}
-        {question.diagram && <ParabolaDiagram diagram={question.diagram} />}
+        {/* Optional Dynamic SVG Graph / Number Line Diagram */}
+        {question.diagram && <QuestionDiagram diagram={question.diagram} />}
 
         {/* Optional HKDSE Paper 2 Roman-Numeral Statements (I, II, III) */}
         {question.statements && question.statements.length > 0 && (

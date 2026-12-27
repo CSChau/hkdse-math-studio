@@ -211,7 +211,9 @@ export const MistakeClinic: React.FC = () => {
           </h2>
           <div className="flex items-center gap-1.5 text-xs text-[#64748B]">
             <Filter className="h-3.5 w-3.5" />
-            <span>{filteredTaxonomy.length} / 30</span>
+            <span>
+              {filteredTaxonomy.length} / {MISTAKE_TAXONOMY.length}
+            </span>
           </div>
         </div>
 

@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
-import type { GraphDiagramSpec } from '../types';
+import type { QuadraticParabolaDiagramSpec } from '../types';
 import { MathExpression } from './MathText';
 
 interface ParabolaDiagramProps {
-  diagram: GraphDiagramSpec;
+  diagram: QuadraticParabolaDiagramSpec;
 }
 
 /**

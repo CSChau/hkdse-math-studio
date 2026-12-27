@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
+  Calculator,
   Languages,
   RotateCcw,
   Scissors,
@@ -20,6 +21,8 @@ interface Paper2ToolkitBarProps {
   onResetEliminated?: () => void;
 }
 
+type DrawerTab = 'formulas' | 'shortcuts' | 'casio';
+
 export const Paper2ToolkitBar: React.FC<Paper2ToolkitBarProps> = ({
   question,
   mode = 'practice',
@@ -30,12 +33,23 @@ export const Paper2ToolkitBar: React.FC<Paper2ToolkitBarProps> = ({
   const scaffolds = useLearningStore((s) => s.scaffolds);
   const toggleScaffold = useLearningStore((s) => s.toggleScaffold);
 
-  const [drawerTab, setDrawerTab] = useState<'formulas' | 'shortcuts'>('formulas');
+  const [drawerTab, setDrawerTab] = useState<DrawerTab>('formulas');
   const [selectedTermId, setSelectedTermId] = useState<string | null>(null);
 
   const toolkit = PAPER2_TOOLKIT[question.nodeId];
   const showDualTermPeek = scaffolds?.showDualTermPeek ?? false;
   const showFormulaDrawer = mode === 'practice' && (scaffolds?.showFormulaDrawer ?? false);
+
+  const handleDrawerPillClick = (targetTab: DrawerTab) => {
+    if (!showFormulaDrawer) {
+      setDrawerTab(targetTab);
+      toggleScaffold('showFormulaDrawer');
+    } else if (drawerTab === targetTab) {
+      toggleScaffold('showFormulaDrawer');
+    } else {
+      setDrawerTab(targetTab);
+    }
+  };
 
   // Detect which bilingual glossary terms appear in the active question prompt/statements
   const { matchedTerms, otherTerms } = useMemo(() => {
@@ -96,20 +110,40 @@ export const Paper2ToolkitBar: React.FC<Paper2ToolkitBarProps> = ({
 
           {/* Formula Sheet & Paper 2 Shortcuts Toggle (Practice Arena only) */}
           {mode === 'practice' && (
-            <button
-              id="toolkit-toggle-formulas"
-              type="button"
-              onClick={() => toggleScaffold('showFormulaDrawer')}
-              aria-pressed={showFormulaDrawer}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
-                showFormulaDrawer
-                  ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
-                  : 'border-[#E4E1D9] bg-white text-[#475569] hover:border-[#94A3B8] hover:text-[#16202A]'
-              }`}
-            >
-              <BookOpen className="h-3.5 w-3.5 shrink-0" />
-              <span>{language === 'en' ? 'Formulas & Tricks' : '公式與卷二技巧'}</span>
-            </button>
+            <>
+              <button
+                id="toolkit-toggle-formulas"
+                type="button"
+                onClick={() =>
+                  handleDrawerPillClick(drawerTab === 'shortcuts' ? 'shortcuts' : 'formulas')
+                }
+                aria-pressed={showFormulaDrawer && drawerTab !== 'casio'}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                  showFormulaDrawer && drawerTab !== 'casio'
+                    ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
+                    : 'border-[#E4E1D9] bg-white text-[#475569] hover:border-[#94A3B8] hover:text-[#16202A]'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                <span>{language === 'en' ? 'Formulas & Tricks' : '公式與卷二技巧'}</span>
+              </button>
+
+              {/* Direct Casio fx-50FH II Calculator Tips Toggle */}
+              <button
+                id="toolkit-toggle-casio"
+                type="button"
+                onClick={() => handleDrawerPillClick('casio')}
+                aria-pressed={showFormulaDrawer && drawerTab === 'casio'}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                  showFormulaDrawer && drawerTab === 'casio'
+                    ? 'border-[#16202A] bg-[#16202A] text-white'
+                    : 'border-[#E4E1D9] bg-white text-[#475569] hover:border-[#16202A] hover:text-[#16202A]'
+                }`}
+              >
+                <Calculator className="h-3.5 w-3.5 shrink-0" />
+                <span>fx-50FH II</span>
+              </button>
+            </>
           )}
         </div>
 
@@ -163,7 +197,7 @@ export const Paper2ToolkitBar: React.FC<Paper2ToolkitBarProps> = ({
               </span>
             </div>
             {matchedTerms.length > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#0F766E] border border-[#A7F3D0]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#A7F3D0] bg-white px-2 py-0.5 text-[10px] font-bold text-[#0F766E]">
                 <Sparkles className="h-2.5 w-2.5" />
                 <span>
                   {language === 'en' ? 'Detected in this question' : '本題出現關鍵詞'}
@@ -230,14 +264,14 @@ export const Paper2ToolkitBar: React.FC<Paper2ToolkitBarProps> = ({
         </div>
       )}
 
-      {/* Collapsible Formula Sheet & Paper 2 Shortcuts Drawer (Practice Arena only) */}
+      {/* Collapsible Formula Sheet, Paper 2 Shortcuts & Casio fx-50FH II Drawer */}
       {showFormulaDrawer && (
         <div
           id="formula-shortcut-drawer"
           className="animate-fade-slide rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/55 p-3.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-lg border border-[#BFDBFE] bg-white p-0.5 text-[11px] font-bold">
+            <div className="inline-flex flex-wrap rounded-lg border border-[#BFDBFE] bg-white p-0.5 text-[11px] font-bold">
               <button
                 id="drawer-tab-formulas"
                 type="button"
@@ -264,13 +298,26 @@ export const Paper2ToolkitBar: React.FC<Paper2ToolkitBarProps> = ({
                 <Zap className="h-3 w-3" />
                 <span>{language === 'en' ? 'Paper 2 Shortcuts' : '卷二秒殺技巧'}</span>
               </button>
+              <button
+                id="drawer-tab-casio"
+                type="button"
+                onClick={() => setDrawerTab('casio')}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
+                  drawerTab === 'casio'
+                    ? 'bg-[#16202A] text-white'
+                    : 'text-[#475569] hover:text-[#16202A]'
+                }`}
+              >
+                <Calculator className="h-3 w-3" />
+                <span>{language === 'en' ? 'Casio fx-50FH II' : 'Casio fx-50FH II'}</span>
+              </button>
             </div>
             <span className="text-[10px] font-semibold text-[#64748B]">
-              {language === 'en' ? 'Foundation Reference' : '基礎課題參考卡'}
+              {language === 'en' ? 'HKDSE Paper 2 Reference' : 'HKDSE 卷二應試參考'}
             </span>
           </div>
 
-          {drawerTab === 'formulas' ? (
+          {drawerTab === 'formulas' && (
             <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
               {toolkit.formulas.map((item) => (
                 <div
@@ -289,7 +336,9 @@ export const Paper2ToolkitBar: React.FC<Paper2ToolkitBarProps> = ({
                 </div>
               ))}
             </div>
-          ) : (
+          )}
+
+          {drawerTab === 'shortcuts' && (
             <div className="mt-3 space-y-2">
               {toolkit.shortcuts.map((sc) => (
                 <div
@@ -312,6 +361,67 @@ export const Paper2ToolkitBar: React.FC<Paper2ToolkitBarProps> = ({
                   )}
                 </div>
               ))}
+            </div>
+          )}
+
+          {drawerTab === 'casio' && (
+            <div id="casio-tips-panel" className="mt-3 space-y-2.5">
+              {toolkit.casioTips.map((ct) => (
+                <div
+                  key={ct.id}
+                  className="rounded-xl border border-[#CBD5E1] bg-white p-3 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 font-bold text-[#16202A]">
+                      <Calculator className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />
+                      <span>
+                        <MathText text={ct.title[language]} />
+                      </span>
+                    </div>
+                    <span className="rounded bg-[#F0EFE9] px-1.5 py-0.5 font-mono-math text-[10px] font-bold text-[#475569]">
+                      HKEAA Approved
+                    </span>
+                  </div>
+
+                  {/* Physical Casio fx-50FH II Keycap Sequence */}
+                  <div className="mt-2 flex flex-wrap items-center gap-1" aria-label="Casio fx-50FH II key sequence">
+                    {ct.keys.map((k, idx) => {
+                      const isShift = k === 'SHIFT';
+                      const isAlpha = k === 'ALPHA';
+                      const isAction = k === 'EXE' || k === 'FMLA' || k === 'Prog';
+                      const keyStyle = isShift
+                        ? 'bg-[#D97706] text-white border-[#B45309]'
+                        : isAlpha
+                          ? 'bg-[#BE123C] text-white border-[#9F1239]'
+                          : isAction
+                            ? 'bg-[#0F766E] text-white border-[#115E59]'
+                            : 'bg-[#1E293B] text-[#F8FAFC] border-[#0F172A]';
+                      return (
+                        <kbd
+                          key={`${ct.id}-k-${idx}`}
+                          className={`inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono-math text-[10px] font-bold shadow-2xs ${keyStyle}`}
+                        >
+                          {k}
+                        </kbd>
+                      );
+                    })}
+                  </div>
+
+                  <p className="mt-2 leading-relaxed text-[#334155]">
+                    <MathText text={ct.tip[language]} />
+                  </p>
+                  {ct.exampleLatex && (
+                    <div className="mt-1.5 overflow-x-auto rounded-lg bg-[#F8FAFC] px-2.5 py-1 text-[#0F766E]">
+                      <MathExpression latex={ct.exampleLatex} />
+                    </div>
+                  )}
+                </div>
+              ))}
+              <p className="px-1 text-[10px] text-[#64748B]">
+                {language === 'en'
+                  ? 'Safe memory clear on fx-50FH II: SHIFT 9 → 1:Mcl (clears variables only; never press 3:All before an exam!).'
+                  : 'Casio fx-50FH II 安全清除變數：按 SHIFT 9 → 1:Mcl（只清除記憶體變數，切勿按 3:All 以免刪除已入程式！）。'}
+              </p>
             </div>
           )}
         </div>
