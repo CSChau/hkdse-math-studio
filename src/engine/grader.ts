@@ -1228,3 +1228,118 @@ export function gradeShortInput(question: QuestionSpec, rawInput: string): Grade
     },
   };
 }
+
+/**
+ * Deterministic grader for Drag-and-Drop / Tap-to-Slot mathematical tile questions.
+ * Supports order-insensitive slot groups (e.g., factor pairs (x-3)(x+3) or quadratic roots)
+ * and extracts the exact HKDSE MistakeCode from any placed distractor tile.
+ */
+export function gradeDragDropPlacement(
+  question: QuestionSpec,
+  placedTileIds: Record<string, string | null>
+): GradeResult {
+  const spec = question.dragDrop;
+  if (!spec || spec.slots.length === 0) {
+    return {
+      status: 'invalid_syntax',
+      layer1Equivalent: false,
+      layer2FormValid: false,
+      detectedMistakeCode: null,
+      feedback: {
+        en: 'Interactive tile specification is missing.',
+        zh: '缺少互動拼題設定。',
+      },
+    };
+  }
+
+  // Ensure every slot has a tile placed
+  const missingSlot = spec.slots.find((s) => !placedTileIds[s.id]);
+  if (missingSlot) {
+    return {
+      status: 'invalid_syntax',
+      layer1Equivalent: false,
+      layer2FormValid: false,
+      detectedMistakeCode: null,
+      feedback: {
+        en: 'Place a tile in every answer slot before checking.',
+        zh: '請先填滿所有答案方格再核對。',
+      },
+    };
+  }
+
+  const tileMap = new Map(spec.tiles.map((t) => [t.id, t]));
+  const groupedSlots = new Map<string, typeof spec.slots>();
+  const singleSlots: typeof spec.slots = [];
+
+  for (const slot of spec.slots) {
+    if (slot.orderInsensitiveGroup) {
+      const list = groupedSlots.get(slot.orderInsensitiveGroup) ?? [];
+      list.push(slot);
+      groupedSlots.set(slot.orderInsensitiveGroup, list);
+    } else {
+      singleSlots.push(slot);
+    }
+  }
+
+  let allCorrect = true;
+  let detectedCode: MistakeCode | null = null;
+
+  // 1. Check strict positional slots
+  for (const slot of singleSlots) {
+    const placedId = placedTileIds[slot.id]!;
+    if (!slot.acceptedTileIds.includes(placedId)) {
+      allCorrect = false;
+      const tile = tileMap.get(placedId);
+      if (!detectedCode && tile?.mistakeCode) {
+        detectedCode = tile.mistakeCode;
+      }
+    }
+  }
+
+  // 2. Check order-insensitive groups (every required tile placed once across the group's slots)
+  for (const slots of groupedSlots.values()) {
+    const placedIds = slots.map((s) => placedTileIds[s.id]!);
+    const expectedSet = new Set(slots[0].acceptedTileIds);
+    const placedSet = new Set(placedIds);
+
+    const groupMatch =
+      placedIds.length === expectedSet.size &&
+      placedSet.size === expectedSet.size &&
+      Array.from(expectedSet).every((id) => placedSet.has(id));
+
+    if (!groupMatch) {
+      allCorrect = false;
+      for (const pid of placedIds) {
+        const tile = tileMap.get(pid);
+        if (!detectedCode && tile?.mistakeCode) {
+          detectedCode = tile.mistakeCode;
+        }
+      }
+    }
+  }
+
+  if (allCorrect) {
+    return {
+      status: 'correct',
+      layer1Equivalent: true,
+      layer2FormValid: true,
+      detectedMistakeCode: null,
+      feedback: {
+        en: 'Exact match! Every mathematical tile is placed cleanly.',
+        zh: '完全正確！每個數學方塊都準確就位。',
+      },
+    };
+  }
+
+  return {
+    status: 'incorrect',
+    layer1Equivalent: false,
+    layer2FormValid: false,
+    detectedMistakeCode: detectedCode ?? question.defaultMistakeCode,
+    feedback: {
+      en: 'Not quite — check the highlighted tiles or tap a hint below and rearrange.',
+      zh: '尚差一點——檢查下方提示，並點按方格重新調整方塊位置。',
+    },
+  };
+}
+

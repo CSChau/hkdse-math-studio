@@ -8,6 +8,7 @@ import { generatePolynomialsQuestion } from './generators/polynomials';
 import { generateVariationsQuestion } from './generators/variations';
 import { generateCoordinateGeometryQuestion } from './generators/coordinateGeometry';
 import { generateInequalitiesQuestion } from './generators/inequalities';
+import { generateDragDropQuestion } from './dragDropGenerator';
 
 const MAX_RETRIES = 40;
 
@@ -20,6 +21,9 @@ export function generateRawQuestion(
   format: QuestionFormat,
   rng: Rng = Math.random
 ): QuestionSpec {
+  if (format === 'drag_drop') {
+    return generateDragDropQuestion(nodeId, tier, rng);
+  }
   switch (nodeId) {
     case 'indices_subject':
       return generateIndicesSubjectQuestion(tier, format, rng);

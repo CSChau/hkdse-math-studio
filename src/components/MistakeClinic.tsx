@@ -3,13 +3,19 @@ import {
   AlertCircle,
   ArrowRight,
   BookOpen,
+  CheckCircle2,
   Clock,
+  Coins,
+  Crosshair,
   Filter,
+  SearchCheck,
+  ShieldCheck,
   Stethoscope,
   Target,
 } from 'lucide-react';
 import { MISTAKE_MAP, MISTAKE_TAXONOMY } from '../data/mistakeTaxonomy';
 import { SYLLABUS_NODE_MAP, SYLLABUS_NODES } from '../data/syllabus';
+import { BOUNTY_RULES } from '../data/gamification';
 import { t } from '../data/i18n';
 import { useLearningStore } from '../store/useLearningStore';
 import type { MistakeCode, SkillNodeId } from '../types';
@@ -18,9 +24,9 @@ import { MathExpression, MathText } from './MathText';
 export const MistakeClinic: React.FC = () => {
   const language = useLearningStore((s) => s.language);
   const mistakeLogs = useLearningStore((s) => s.mistakeLogs);
-  const nodes = useLearningStore((s) => s.nodes);
-  const openPractice = useLearningStore((s) => s.openPractice);
-  const openDiagnostic = useLearningStore((s) => s.openDiagnostic);
+  const trapBounties = useLearningStore((s) => s.trapBounties ?? {});
+  const startMission = useLearningStore((s) => s.startMission);
+  const navigateToSpotTrap = useLearningStore((s) => s.navigateToSpotTrap);
 
   const [selectedNodeFilter, setSelectedNodeFilter] = useState<'all' | SkillNodeId>('all');
   const dict = t(language);
@@ -44,28 +50,174 @@ export const MistakeClinic: React.FC = () => {
   }, [selectedNodeFilter]);
 
   const handleLaunchDrill = (nodeId: SkillNodeId, code: MistakeCode) => {
-    if (!nodes[nodeId].diagnosticCompleted) {
-      openDiagnostic(nodeId);
-    } else {
-      openPractice(nodeId, code);
-    }
+    startMission({
+      nodeId,
+      mode: 'review',
+      remediationCode: code,
+      targetCount: 3,
+      questionStyle: 'mc',
+    });
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-6 sm:pb-14 sm:pt-8">
+    <div className="mx-auto max-w-5xl px-4 pb-safe-nav pt-6 sm:px-6 sm:pb-14 sm:pt-8">
       {/* Header */}
-      <section className="mb-7">
-        <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#FFF1F2] px-2.5 py-1 text-xs font-bold text-[#BE123C]">
-          <Stethoscope className="h-3.5 w-3.5" />
-          <span>{dict.navMistakeClinic}</span>
+      <section className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div>
+          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#FFF1F2] px-2.5 py-1 text-xs font-bold text-[#BE123C]">
+            <Stethoscope className="h-3.5 w-3.5" />
+            <span>{dict.navMistakeClinic}</span>
+          </div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#141E28] sm:text-3xl">
+            {dict.mistakeClinicTitle}
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#3E4C5E]">
+            {dict.mistakeClinicSubtitle}
+          </p>
         </div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#16202A] sm:text-3xl">
-          {dict.mistakeClinicTitle}
-        </h1>
-        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#475569]">
-          {dict.mistakeClinicSubtitle}
-        </p>
+
+        <button
+          id="clinic-open-spot-trap-btn"
+          type="button"
+          onClick={navigateToSpotTrap}
+          className="inline-flex min-h-[46px] shrink-0 items-center gap-2 rounded-xl bg-[#141E28] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#BE123C] transition-colors cursor-pointer"
+        >
+          <SearchCheck className="h-4 w-4" />
+          <span>
+            {language === 'en' ? 'Play "Spot the Trap" (5 Rounds)' : '玩「捉錯處」防錯挑戰（5 題）'}
+          </span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
       </section>
+
+      {/* Wanted Trap Bounty Hunt (Top 3 Recurring Mistakes turned into 3-Hit Bounties!) */}
+      {rankedMistakes.length > 0 && (
+        <section id="wanted-bounties-section" className="mb-8">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-base font-extrabold text-[#141E28]">
+                <Crosshair className="h-4 w-4 text-[#BE123C]" />
+                <span>
+                  {language === 'en'
+                    ? 'Wanted Trap Bounties (Neutralize Your Top Mistakes)'
+                    : '錯題懸賞令（通緝你的高頻失分陷阱）'}
+                </span>
+              </h2>
+              <p className="mt-0.5 text-xs text-[#526277]">
+                {language === 'en'
+                  ? `Solve ${BOUNTY_RULES.TARGET_HITS} targeted questions independently (or catch the trap in Spot the Trap) to claim +${BOUNTY_RULES.REWARD_COINS} Coins.`
+                  : `於針對性重溫獨立答對 ${BOUNTY_RULES.TARGET_HITS} 題（或在「捉錯處」識破該陷阱），即獲 +${BOUNTY_RULES.REWARD_COINS} 金幣懸賞！`}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-3.5 md:grid-cols-3">
+            {rankedMistakes.slice(0, 3).map(({ def, count }) => {
+              const bounty = trapBounties[def.code];
+              const hits = bounty?.hits ?? 0;
+              const target = bounty?.target ?? BOUNTY_RULES.TARGET_HITS;
+              const isNeutralized = Boolean(bounty?.clearedAt);
+              const pct = Math.min(100, Math.round((hits / target) * 100));
+
+              return (
+                <article
+                  key={`bounty-${def.code}`}
+                  id={`wanted-bounty-${def.code}`}
+                  className={`paper-card flex flex-col justify-between rounded-2xl border-2 p-4 ${
+                    isNeutralized
+                      ? 'border-[#0F766E] bg-[#ECFDF5]/45'
+                      : 'border-[#FECDD3] bg-white'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                          isNeutralized
+                            ? 'bg-[#0F766E] text-white'
+                            : 'bg-[#FFF1F2] text-[#BE123C]'
+                        }`}
+                      >
+                        {isNeutralized ? (
+                          <>
+                            <ShieldCheck className="h-3 w-3" />
+                            <span>{language === 'en' ? 'Neutralized' : '已清除'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Crosshair className="h-3 w-3" />
+                            <span>{language === 'en' ? 'Wanted' : '通緝中'}</span>
+                          </>
+                        )}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-md bg-[#FFFBEB] px-2 py-0.5 font-mono-math text-[11px] font-extrabold text-[#B45309] border border-[#FDE68A]">
+                        <Coins className="h-3 w-3" />+{BOUNTY_RULES.REWARD_COINS}
+                      </span>
+                    </div>
+
+                    <div className="mt-2.5 flex items-baseline gap-2">
+                      <span className="font-mono-math text-xs font-extrabold text-[#BE123C]">
+                        {def.code}
+                      </span>
+                      <span className="text-[11px] text-[#526277]">
+                        ({count} {dict.occurrencesUnit})
+                      </span>
+                    </div>
+                    <h3 className="mt-0.5 text-sm font-bold text-[#141E28]">
+                      {language === 'en' ? def.enLabel : def.zhLabel}
+                    </h3>
+
+                    {/* 3-Hit Bounty Meter */}
+                    <div className="mt-3">
+                      <div className="flex items-center justify-between text-[11px] font-bold">
+                        <span className="text-[#3E4C5E]">
+                          {language === 'en' ? 'Bounty Progress' : '清除進度'}
+                        </span>
+                        <span className="font-mono-math text-[#0F766E]">
+                          {hits}/{target}
+                        </span>
+                      </div>
+                      <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#EFEDE6]">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            isNeutralized ? 'bg-[#0F766E]' : 'bg-[#BE123C]'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    id={`hunt-bounty-${def.code}`}
+                    type="button"
+                    onClick={() => handleLaunchDrill(def.nodeId, def.code)}
+                    className={`mt-3.5 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                      isNeutralized
+                        ? 'border border-[#A7F3D0] bg-white text-[#0F766E] hover:bg-[#ECFDF5]'
+                        : 'bg-[#BE123C] text-white hover:bg-[#9F1239]'
+                    }`}
+                  >
+                    {isNeutralized ? (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>{language === 'en' ? 'Keep Sharp (3 Qs)' : '保持手感（3 題）'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Crosshair className="h-3.5 w-3.5" />
+                        <span>
+                          {language === 'en' ? 'Hunt Trap (3-Q Drill)' : '出擊清剿（3 題特訓）'}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Personalized Top Recurring Mistake Patterns */}
       <section className="mb-8">
@@ -142,7 +294,7 @@ export const MistakeClinic: React.FC = () => {
                     id={`clinic-drill-${def.code}`}
                     type="button"
                     onClick={() => handleLaunchDrill(def.nodeId, def.code)}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#115E59] transition-colors cursor-pointer"
+                    className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#115E59] transition-colors cursor-pointer"
                   >
                     <span>{dict.drillThisNode}</span>
                     <ArrowRight className="h-3.5 w-3.5" />

@@ -22,6 +22,7 @@ interface SocraticHintPanelProps {
   detectedMistakeCode: MistakeCode | null;
   studentAnswer: string;
   autoOpenLevel: 0 | 1 | 2 | 3;
+  onHintUsed?: () => void;
   onFullRevealOpened: () => void;
 }
 
@@ -30,6 +31,7 @@ export const SocraticHintPanel: React.FC<SocraticHintPanelProps> = ({
   detectedMistakeCode,
   studentAnswer,
   autoOpenLevel,
+  onHintUsed,
   onFullRevealOpened,
 }) => {
   const language = useLearningStore((s) => s.language);
@@ -51,18 +53,21 @@ export const SocraticHintPanel: React.FC<SocraticHintPanelProps> = ({
     setLoadingLevel(null);
   }, [question.id]);
 
-  // Auto-open Level 1 (never dumping full answer!) when student hits a miss or form issue
+  // Auto-open Level 1 (never dumping full answer!) when student hits a miss
   useEffect(() => {
     if (autoOpenLevel > 0 && maxUnlockedLevel < autoOpenLevel) {
-      void openLevel(autoOpenLevel as 1 | 2 | 3);
+      void openLevel(autoOpenLevel as 1 | 2 | 3, true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoOpenLevel, detectedMistakeCode]);
 
-  const openLevel = async (level: 1 | 2 | 3) => {
+  const openLevel = async (level: 1 | 2 | 3, isAutoOpen = false) => {
     setActiveLevel(level);
     if (level > maxUnlockedLevel) {
       setMaxUnlockedLevel(level);
+    }
+    if (!isAutoOpen && level < 3) {
+      onHintUsed?.();
     }
     if (level === 3) {
       onFullRevealOpened();
@@ -130,10 +135,10 @@ export const SocraticHintPanel: React.FC<SocraticHintPanelProps> = ({
           id="hint-level-1-btn"
           type="button"
           onClick={() => void openLevel(1)}
-          className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all cursor-pointer ${
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all cursor-pointer ${
             activeLevel === 1
               ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
-              : 'border-[#E4E1D9] bg-white text-[#475569] hover:border-[#94A3B8]'
+              : 'border-[#E2DFD6] bg-white text-[#3E4C5E] hover:border-[#94A3B8]'
           }`}
         >
           <Lightbulb className="h-3.5 w-3.5 shrink-0" />
@@ -145,12 +150,12 @@ export const SocraticHintPanel: React.FC<SocraticHintPanelProps> = ({
           type="button"
           onClick={() => void openLevel(2)}
           disabled={maxUnlockedLevel < 1 && !detectedMistakeCode}
-          className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all ${
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all ${
             maxUnlockedLevel < 1 && !detectedMistakeCode
-              ? 'border-[#E4E1D9] bg-[#F0EFE9] text-[#94A3B8] cursor-not-allowed'
+              ? 'border-[#E2DFD6] bg-[#EFEDE6] text-[#64748B] cursor-not-allowed'
               : activeLevel === 2
-                ? 'border-[#D97706] bg-[#FFFBEB] text-[#B45309] cursor-pointer'
-                : 'border-[#E4E1D9] bg-white text-[#475569] hover:border-[#D97706] cursor-pointer'
+                ? 'border-[#B45309] bg-[#FFFBEB] text-[#B45309] cursor-pointer'
+                : 'border-[#E2DFD6] bg-white text-[#3E4C5E] hover:border-[#B45309] cursor-pointer'
           }`}
         >
           <SearchCheck className="h-3.5 w-3.5 shrink-0" />
@@ -162,12 +167,12 @@ export const SocraticHintPanel: React.FC<SocraticHintPanelProps> = ({
           type="button"
           onClick={() => void openLevel(3)}
           disabled={maxUnlockedLevel < 2}
-          className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all ${
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all ${
             maxUnlockedLevel < 2
-              ? 'border-[#E4E1D9] bg-[#F0EFE9] text-[#94A3B8] cursor-not-allowed'
+              ? 'border-[#E2DFD6] bg-[#EFEDE6] text-[#64748B] cursor-not-allowed'
               : activeLevel === 3
                 ? 'border-[#0F766E] bg-[#ECFDF5] text-[#0F766E] cursor-pointer'
-                : 'border-[#E4E1D9] bg-white text-[#475569] hover:border-[#0F766E] cursor-pointer'
+                : 'border-[#E2DFD6] bg-white text-[#3E4C5E] hover:border-[#0F766E] cursor-pointer'
           }`}
         >
           <BookOpenCheck className="h-3.5 w-3.5 shrink-0" />

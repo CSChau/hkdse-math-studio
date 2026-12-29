@@ -753,10 +753,46 @@ function tier5(format: QuestionFormat, rng: Rng): QuestionSpec {
 
   // Variant 1: Authentic EMI HKDSE Paper 2 Budget Word Problem ("at most" / "at least")
   const scenarios = [
-    { itemAEn: 'notebook', itemBEn: 'folder', itemAZh: '筆記簿', itemBZh: '文件夾', pA: 18, pB: 12 },
-    { itemAEn: 'pen', itemBEn: 'highlighter', itemAZh: '原子筆', itemBZh: '螢光筆', pA: 15, pB: 9 },
-    { itemAEn: 'sandwich', itemBEn: 'juice box', itemAZh: '三文治', itemBZh: '果汁', pA: 24, pB: 14 },
-    { itemAEn: 'badminton shuttlecock tube', itemBEn: 'grip tape', itemAZh: '羽毛球', itemBZh: '手膠', pA: 28, pB: 16 },
+    {
+      itemAEn: 'notebook',
+      itemAPluralEn: 'notebooks',
+      itemBEn: 'folder',
+      itemBPluralEn: 'folders',
+      itemAZh: '筆記簿',
+      itemBZh: '文件夾',
+      pA: 18,
+      pB: 12,
+    },
+    {
+      itemAEn: 'pen',
+      itemAPluralEn: 'pens',
+      itemBEn: 'highlighter',
+      itemBPluralEn: 'highlighters',
+      itemAZh: '原子筆',
+      itemBZh: '螢光筆',
+      pA: 15,
+      pB: 9,
+    },
+    {
+      itemAEn: 'sandwich',
+      itemAPluralEn: 'sandwiches',
+      itemBEn: 'juice box',
+      itemBPluralEn: 'juice boxes',
+      itemAZh: '三文治',
+      itemBZh: '果汁',
+      pA: 24,
+      pB: 14,
+    },
+    {
+      itemAEn: 'badminton shuttlecock tube',
+      itemAPluralEn: 'badminton shuttlecock tubes',
+      itemBEn: 'grip tape',
+      itemBPluralEn: 'grip tapes',
+      itemAZh: '羽毛球',
+      itemBZh: '手膠',
+      pA: 28,
+      pB: 16,
+    },
   ];
   const sc = pick(scenarios, rng);
   const totalItems = pick([10, 12, 15, 20] as const, rng);
@@ -776,7 +812,7 @@ function tier5(format: QuestionFormat, rng: Rng): QuestionSpec {
     format,
     topicTag: { en: 'HKDSE Paper 2 · Inequality Word Problem', zh: 'HKDSE 卷二・不等式應用題' },
     prompt: {
-      en: `The prices of a ${sc.itemAEn} and a ${sc.itemBEn} are HK\\$${sc.pA} and HK\\$${sc.pB} respectively. A student buys a total of $${totalItems}$ items and spends **at most** HK\\$${budget}. Find the **maximum number** of ${sc.itemAEn}s the student can buy.`,
+      en: `The prices of a ${sc.itemAEn} and a ${sc.itemBEn} are HK\\$${sc.pA} and HK\\$${sc.pB} respectively. A student buys a total of $${totalItems}$ items and spends **at most** HK\\$${budget}. Find the **maximum number** of ${sc.itemAPluralEn} the student can buy.`,
       zh: `每件${sc.itemAZh}及${sc.itemBZh}的售價分別為 HK\\$${sc.pA} 及 HK\\$${sc.pB}。一名學生合共購買 $${totalItems}$ 件，總開支**不多於** HK\\$${budget}。求該學生最多可購買的${sc.itemAZh}數目。`,
     },
     options: buildMcOptions(
@@ -794,7 +830,7 @@ function tier5(format: QuestionFormat, rng: Rng): QuestionSpec {
     requiredForm: 'simplified_numeric',
     defaultMistakeCode: 'INQ-03',
     conceptualNudge: {
-      en: `Let $x$ be the number of ${sc.itemAEn}s; then the number of ${sc.itemBEn}s is $(${totalItems} - x)$. Remember **"at most"** translates to $\\le$!`,
+      en: `Let $x$ be the number of ${sc.itemAPluralEn}; then the number of ${sc.itemBPluralEn} is $(${totalItems} - x)$. Remember **"at most"** translates to $\\le$!`,
       zh: `設購買${sc.itemAZh} $x$ 件，則${sc.itemBZh}為 $(${totalItems} - x)$ 件。記住「**不多於 (at most)**」即 $\\le$！`,
     },
     checkpointPrompt: {
@@ -803,7 +839,7 @@ function tier5(format: QuestionFormat, rng: Rng): QuestionSpec {
     },
     workedSteps: [
       {
-        en: `Let $x$ be the number of ${sc.itemAEn}s: $${sc.pA}x + ${sc.pB}(${totalItems} - x) \\le ${budget}$.`,
+        en: `Let $x$ be the number of ${sc.itemAPluralEn}: $${sc.pA}x + ${sc.pB}(${totalItems} - x) \\le ${budget}$.`,
         zh: `設${sc.itemAZh}有 $x$ 件：$${sc.pA}x + ${sc.pB}(${totalItems} - x) \\le ${budget}$。`,
       },
       {

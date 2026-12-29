@@ -93,10 +93,10 @@ export const Paper2ToolkitBar: React.FC<Paper2ToolkitBarProps> = ({
             type="button"
             onClick={() => toggleScaffold('showDualTermPeek')}
             aria-pressed={showDualTermPeek}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
               showDualTermPeek
                 ? 'border-[#0F766E] bg-[#ECFDF5] text-[#0F766E]'
-                : 'border-[#E4E1D9] bg-white text-[#475569] hover:border-[#94A3B8] hover:text-[#16202A]'
+                : 'border-[#E2DFD6] bg-white text-[#3E4C5E] hover:border-[#94A3B8] hover:text-[#141E28]'
             }`}
           >
             <Languages className="h-3.5 w-3.5 shrink-0" />
@@ -118,10 +118,10 @@ export const Paper2ToolkitBar: React.FC<Paper2ToolkitBarProps> = ({
                   handleDrawerPillClick(drawerTab === 'shortcuts' ? 'shortcuts' : 'formulas')
                 }
                 aria-pressed={showFormulaDrawer && drawerTab !== 'casio'}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
                   showFormulaDrawer && drawerTab !== 'casio'
                     ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
-                    : 'border-[#E4E1D9] bg-white text-[#475569] hover:border-[#94A3B8] hover:text-[#16202A]'
+                    : 'border-[#E2DFD6] bg-white text-[#3E4C5E] hover:border-[#94A3B8] hover:text-[#141E28]'
                 }`}
               >
                 <BookOpen className="h-3.5 w-3.5 shrink-0" />
@@ -134,10 +134,10 @@ export const Paper2ToolkitBar: React.FC<Paper2ToolkitBarProps> = ({
                 type="button"
                 onClick={() => handleDrawerPillClick('casio')}
                 aria-pressed={showFormulaDrawer && drawerTab === 'casio'}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
                   showFormulaDrawer && drawerTab === 'casio'
-                    ? 'border-[#16202A] bg-[#16202A] text-white'
-                    : 'border-[#E4E1D9] bg-white text-[#475569] hover:border-[#16202A] hover:text-[#16202A]'
+                    ? 'border-[#141E28] bg-[#141E28] text-white'
+                    : 'border-[#E2DFD6] bg-white text-[#3E4C5E] hover:border-[#141E28] hover:text-[#141E28]'
                 }`}
               >
                 <Calculator className="h-3.5 w-3.5 shrink-0" />

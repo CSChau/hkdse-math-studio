@@ -156,11 +156,13 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
     gradeResult !== null &&
     (gradeResult.status === 'correct' || gradeResult.status === 'incorrect');
 
-  // Keyboard shortcuts for snappy Paper 2 MC flow (A-D select, Enter submit/next)
+  // Keyboard shortcuts for snappy Paper 2 MC flow (A-D select, deliberate Enter submit/next)
   useEffect(() => {
     if (stage !== 'questioning' || !question) return;
+    let lastSubmitAt = 0;
     const onKeyDown = (e: KeyboardEvent) => {
       if (
+        e.repeat ||
         e.metaKey ||
         e.ctrlKey ||
         e.altKey ||
@@ -177,8 +179,11 @@ export const DiagnosticFlow: React.FC<DiagnosticFlowProps> = ({ nodeId }) => {
           setSelectedOption(key);
         }
       } else if (e.key === 'Enter') {
+        if (e.target instanceof HTMLButtonElement) return;
+        if (Date.now() - lastSubmitAt < 400) return;
         if (!isScored && selectedOption) {
           e.preventDefault();
+          lastSubmitAt = Date.now();
           submitSelection();
         } else if (isScored) {
           e.preventDefault();
